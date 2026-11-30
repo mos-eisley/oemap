@@ -693,20 +693,24 @@ circle.jHaz.pont.most{stroke:var(--accent);stroke-width:3.5}
 circle.jHaz.pont:hover{stroke:var(--accent)}
 path.jHaz.folt{fill:var(--ink);fill-opacity:.34;stroke:none}
 path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
-/* A ház neve a tetője fölött, a település/csoport neve a pontja fölött; a
-   --dx/--dy a mért elhelyezésé (jelCimkek). A PONT az SVG-ben marad, hogy a
-   címke elmozdulásakor is a helyén álljon. */
-.jNev,.jTel{position:absolute;white-space:nowrap;cursor:pointer;
-  transform:translate(calc(-50% + var(--dx,0px)),calc(-100% + var(--dy,0px)))}
-.jNev{margin-top:-7px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);
+/* A betű hosszú alakban: a „font:600 10.5px/1.3 inherit” rövidítés
+   érvénytelen (az inherit nem állhat benne), a böngésző az egészet eldobta,
+   és a címkék a 14 képpontos örökölt betűvel lettek másfélszer akkorák.
+   A ház neve a tetője közepén, a település/csoport neve a pontja fölött — és
+   ott is marad: a címke nem mozdul el a jelétől, ami nem fér el, az
+   elhalványul (jelElhelyez). A halvány címke nem kapja el a koppintást az
+   alatta álló ház elől. */
+.jNev,.jTel{position:absolute;white-space:nowrap;cursor:pointer;transform:translate(-50%,-100%)}
+.jNev[data-halv],.jTel[data-halv]{pointer-events:none}
+.jNev{transform:translate(-50%,-50%);padding:2px 7px;border-radius:999px;border:1px solid var(--line);
   background:var(--surface);background:color-mix(in srgb,var(--surface) 86%,transparent);
-  font:600 10.5px/1.3 inherit;color:var(--ink-2)}
+  font-weight:600;font-size:11.5px;line-height:1.3;color:var(--ink-2)}
 .jNev.van{border-color:var(--accent);border-color:color-mix(in srgb,var(--accent) 60%,transparent);color:var(--accent)}
 .jNev.most{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .jNev:hover,.jNev:focus-visible{border-color:var(--accent);color:var(--accent)}
 .jTel{margin-top:-11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);
   background:var(--surface);background:color-mix(in srgb,var(--surface) 92%,transparent);
-  font:700 12.5px/1.25 inherit;color:var(--ink)}
+  font-weight:700;font-size:12.5px;line-height:1.25;color:var(--ink)}
 .jTel.csop{font-weight:600;font-size:11.5px;color:var(--ink-2)}
 .epvcsop{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 2px;
   background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -714,12 +718,9 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
 .epvcsop svg{margin-left:auto;flex:none;opacity:.7}
 /* A modelles település neve a házai ALATT áll, mint a régi, képes térképek
    házikóinál: fölötte a modell, alatta a név — egy egység. */
-.jTel.alatt{margin-top:4px;transform:translate(calc(-50% + var(--dx,0px)),var(--dy,0px))}
+.jTel.alatt{margin-top:4px;transform:translateX(-50%)}
 .jVar{cursor:pointer}
 .jArny{fill:var(--ink);fill-opacity:.12}
-/* A szár a jel fölött is átfuthat (a VIII. kerületben a TA lapos jele fölött):
-   ne kapja el a koppintást a jel elől. */
-.jSzar{stroke:var(--accent);stroke-opacity:.45;stroke-width:1.5;pointer-events:none}
 .jPont{fill:var(--accent);stroke:var(--accent-soft);stroke:color-mix(in srgb,var(--accent) 22%,var(--surface));stroke-width:3.5}
 .jPont.csop{fill:var(--accent);fill:color-mix(in srgb,var(--accent) 72%,var(--surface))}
 /* A tömegek színe egyedi tulajdonságokban (--fv, --fs, --tet) keveredik, és
@@ -4149,10 +4150,8 @@ const JEL_MPP_NEV = 15;
    téma, nem az, hogy hol van a campus. */
 /* A lépcsők határa nem éles (lásd jelRajz, „Átmenetek”): */
 const JEL_VT0 = 230;            // a települések modellje eddig tűnik át a csoportokéba (JEL_MPP_VAROS-tól)
-const JEL_MORPH0 = 10;          // innen nyílik szét a csoport kis mása a valódi házakba…
-const JEL_MORPH1 = 5;           // …és eddigre áll minden ház a helyén
-const JEL_SIKLAS = 110;         // ms: egy címke vagy modell ennyi idő alatt csúszik (63%-ig) az új helyére
-const JEL_SIKLAS_V = 0.8;       // px/ms: és ennél gyorsabban nem (egy 60 Hz-es képkockán ~13 képpont)
+const JEL_MORPH0 = 10;          // innen tűnik át a csoport kis mása a valódi házakba…
+const JEL_MORPH1 = 5;           // …és eddigre csak a házak állnak
 const JEL_GORGO_TAU = 70;       // ms: a görgős és a gombos nagyítás simítása
 /* A csoport sugara méterben: egy campus együtt maradjon, két telephely ne. */
 const CSOP_M = 600;
@@ -4234,8 +4233,6 @@ function jelVilag(sx,sy){
 function jelHorgony(w,sx,sy){
   const q=jelVilag(sx,sy); JEL.cx+=w[0]-q[0]; JEL.cy+=w[1]-q[1];
 }
-/* A szabad terület (a panel és az alsó lap nélkül) a doboz koordinátáiban. */
-const jelBent = (x,y,m) => x>JEL.sz.l-(m||0) && x<JEL.W-JEL.sz.r+(m||0) && y>JEL.sz.t-(m||0) && y<JEL.H-JEL.sz.b+(m||0);
 
 /* Egy épület világkoordinátás gyűrűje és magassága; a gyűrű körüljárása
    egységes, hogy a falak normálisa kifelé mutasson. */
@@ -4274,7 +4271,7 @@ function jelRajz(){
   const ly0=Math.min(...sarok.map(q=>q[1])), ly1=Math.max(...sarok.map(q=>q[1]));
   const lathato=bb=>bb[2]>=lx0&&bb[0]<=lx1&&bb[3]>=ly0&&bb[1]<=ly1;
 
-  let svg="", cimke="", nevDb=0;
+  let svg="";
   /* 1. réteg: a föld. Az ország határa mindig, a településé csak közelebbről
      (országos nagyításon egybeolvadna a jelével). */
   const M=HELYEK.terkep;
@@ -4300,63 +4297,59 @@ function jelRajz(){
   }
 
   /* Átmenetek. A lépcsők közt a kép nem cserélődik egy csapásra (élesben:
-     „ahogy nagyítok, az épületek ide-oda ugrálnak”): a település → csoport
-     határon a kettő ÁTTŰNIK (JEL_VT0 és JEL_MPP_VAROS közt), a csoport → ház
-     határon pedig a csoport kis mása SZÉTNYÍLIK a valódi házakba (JEL_MORPH0
-     és JEL_MORPH1 közt): a modell minden háza a saját modellbeli helyéről a
-     valódi helyére csúszik, ugyanazzal a körvonallal. Ami a modellben nem
-     szerepelt (a hatodik ház, a körvonal nélküliek), az áttűnik. */
+     „ahogy nagyítok, az épületek ide-oda ugrálnak”), hanem ÁTTŰNIK: a
+     település → csoport határon JEL_VT0 és JEL_MPP_VAROS közt, a csoport →
+     ház határon JEL_MORPH0 és JEL_MORPH1 közt. Semmi nem csúszik: egy
+     korábbi változatban a csoport kis mása „szétnyílt” (a házai a modellbeli
+     helyükről a valódira csúsztak), de élesben ezt is indokolatlan
+     mozgásnak látták — a ház a térképen nem mozdul, csak a kamera. */
   const lg=Math.log, sima=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); };
   const tTel=sima((lg(mpp)-lg(JEL_VT0))/(lg(JEL_MPP_VAROS)-lg(JEL_VT0)));      // 1: csak a települések
   const tHaz=sima((lg(JEL_MORPH0)-lg(mpp))/(lg(JEL_MORPH0)-lg(JEL_MORPH1)));   // 1: csak a házak
   const halv=op=>op<0.5?` tabindex="-1" aria-hidden="true" data-halv="1"`:"";
-  const forras=new Map();          // a szétnyíló modellek házai: kód → a modellbeli képernyő-csúcsok
-  let svgHaz="", svgCsop="", svgTel="";
+  /* A rátétek (a modellek és a címkék): mindegyik a SAJÁT JELÉHEZ kötve áll,
+     a helyét és a méretét a jelElhelyez() adja. A képen kívül messze állót
+     nem rajzoljuk; ami a szélén áll, az a keretnél elhalványul, nem ugrik ki. */
+  const kozel=(x,y)=>x>-240&&x<JEL.W+240&&y>-240&&y<JEL.H+240;
+  const elemek=[];
+  const tl=new Map();
+  if(EPULETEK) for(const e of Object.values(EPULETEK.epuletek)){
+    const n=epvTel(e); if(!n||!epvHely(e)) continue;
+    if(!tl.has(n)) tl.set(n,[]); tl.get(n).push(e);
+  }
+  const nyit=l=>l.filter(e=>e.navigalhato).length;
 
-  /* 4. réteg (előbb számolva, mert a szétnyíló házak innen indulnak): a
-     CSOPORTOK (kerület, telephely) kis mása. Ez a „telephely” szint: a város
-     egészén egy ház pöttynyi, a település jele viszont már semmit nem mond.
-     Itt egy campus = egy modell, a campus saját házaiból, a campus valódi
-     helyén — ugyanaz az elv, mint az ország térképén a városoké, egy
-     lépcsőfokkal lejjebb. Élesben a 23 szétszórt budapesti házat jelentették
-     „használhatatlan”-ként: 10 km-en szórnak szét, és bármekkorára nagyítva
-     is pöttyök maradtak egy üres lapon. */
-  if(mpp<=JEL_MPP_VAROS && tHaz<1 && EPULETEK){
-    const op=1-tTel;
-    const tl=new Map();
-    for(const e of Object.values(EPULETEK.epuletek)){
-      const n=epvTel(e); if(!n||!epvHely(e)) continue;
-      if(!tl.has(n)) tl.set(n,[]); tl.get(n).push(e);
-    }
-    const csop=[];
-    for(const [,l] of tl) for(const c of epvCsoportok(l,JELVET,CSOP_M)) csop.push(c);
-    for(const c of csop.sort((a,b)=>b.y-a.y)){         // észak hátra
-      const [lx,ly]=kam.p(c.x,c.y,0);
-      if(!jelBent(lx,ly)) continue;     // a képen (és a panelen) kívüli jel címkéje kilógna
-      const van=c.tag.filter(e=>e.navigalhato).length;
-      const adat=jelVarosAdat(c.tag), cel="csop:"+c.kulcs, a=op*(1-tHaz);
-      let cy=ly, alatt=!!adat;
-      svgCsop+=`<circle class="jPont csop" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${adat?"3.5":"4.5"}" opacity="${a.toFixed(3)}"/>`;
-      if(adat){
-        // szétnyílás közben a modell a legutóbbi (kirajzolt) eltolásával indul, és nem mozdul tovább
-        const hely=tHaz>0?JEL.hely.get("M:"+cel):null;
-        const r=jelVarosSvg(adat,lx,ly,jelModellSzel(adat.length),cel,hely);
-        if(tHaz>0){
-          for(const hz of r.hazak) forras.set(hz.kod,hz);
-          svgCsop+=`<g opacity="${a.toFixed(3)}">${r.arnyek}</g>`;
-          if(hely) hely.n=JEL.kepkocka;
-          cy=r.talp+(hely?hely.y:0);
-        } else { svgCsop+=op<1?`<g opacity="${op.toFixed(3)}">${r.svg}</g>`:r.svg; cy=ly+r.teto; }
-      }
-      cimke+=`<button class="jTel csop${alatt?" alatt":""}" data-epv="${esc(cel)}"${halv(a)}`
-        +` style="left:${lx.toFixed(1)}px;top:${Math.max(0,cy).toFixed(1)}px${a<1?`;opacity:${a.toFixed(3)}`:""}"`
-        +` aria-label="${esc(t.epvPin.replace("%s",c.nev).replace("%s",epvDb(c.tag.length)).replace("%s",van))}">`
-        +`${esc(c.nev)}</button>`;
-    }
+  /* A települések jele (5. réteg). Közelebbről áttűnik a csoportokéba, mert
+     ott már azok mondják meg, hol vagyunk. A modell csak országos léptéken:
+     alatta már a valódi házak állnak a helyükön. */
+  if(mpp>JEL_VT0) for(const [n,l] of tl){
+    const hs=l.map(epvHely);
+    const w=hs.reduce((a,h)=>{ const q=JELVET.p(h.lon,h.lat); return [a[0]+q[0]/hs.length,a[1]+q[1]/hs.length]; },[0,0]);
+    const [lx,ly]=kam.p(w[0],w[1],0); if(!kozel(lx,ly)) continue;
+    const adat=jelVarosAdat(l);
+    elemek.push({ reteg:"tel", kulcs:"tel:"+n, x:lx, y:ly, wy:w[1], op:tTel, adat,
+      nom:adat?jelModellSzel(adat.length):0, cls:"jTel", txt:n, rang:[nyit(l),l.length],
+      aria:t.epvPin.replace("%s",n).replace("%s",epvDb(l.length)).replace("%s",nyit(l)) });
+  }
+  /* A CSOPORTOK (kerület, telephely) kis mása (4. réteg). Ez a „telephely”
+     szint: a város egészén egy ház pöttynyi, a település jele viszont már
+     semmit nem mond. Itt egy campus = egy modell, a campus saját házaiból, a
+     campus valódi helyén — ugyanaz az elv, mint az ország térképén a
+     városoké, egy lépcsőfokkal lejjebb. Élesben a 23 szétszórt budapesti
+     házat jelentették „használhatatlan”-ként: 10 km-en szórnak szét, és
+     bármekkorára nagyítva is pöttyök maradtak egy üres lapon. */
+  if(mpp<=JEL_MPP_VAROS && tHaz<1) for(const [,l] of tl) for(const c of epvCsoportok(l,JELVET,CSOP_M)){
+    const [lx,ly]=kam.p(c.x,c.y,0); if(!kozel(lx,ly)) continue;
+    const adat=jelVarosAdat(c.tag);
+    elemek.push({ reteg:"csop", kulcs:"csop:"+c.kulcs, x:lx, y:ly, wy:c.y, op:(1-tTel)*(1-tHaz), adat,
+      nom:adat?jelModellSzel(adat.length):0, cls:"jTel csop", txt:c.nev,
+      rang:[c.tag.some(e=>e.kod===epItt())?1:0, nyit(c.tag), c.tag.length],
+      aria:t.epvPin.replace("%s",c.nev).replace("%s",epvDb(c.tag.length)).replace("%s",nyit(c.tag)) });
   }
 
   /* 3. réteg: a VALÓDI házak, a valódi helyükön — csak campus-közelben.
      Följebb a campusok kis mása áll helyettük (a 4. réteg). */
+  let svgHaz="";
   if(tHaz>0 && EPULETEK){
     const hazak=Object.values(EPULETEK.epuletek).map(e=>jelHaz(e)||jelPont(e))
       .filter(Boolean);
@@ -4367,38 +4360,33 @@ function jelRajz(){
     const gEgy=Math.max(1,Math.min(JEL_EGY_MAX,JEL_CEL_PX/(JEL_TIPIKUS*kam.k)));
     const nagy=h=>Math.max(gEgy,Math.min(JEL_NAGY_MAX*2,JEL_MIN_PX/Math.max(1,(h.sz||25)*kam.k)));
     const lathatoN=h=>{ const g=nagy(h), r=(h.sz||25)*g/2;
-      return forras.has(h.kod)||lathato([h.kp[0]-r,h.kp[1]-r,h.kp[0]+r,h.kp[1]+r]); };
+      return lathato([h.kp[0]-r,h.kp[1]-r,h.kp[0]+r,h.kp[1]+r]); };
     const latszo=hazak.filter(lathatoN);
     latszo.sort((a,b)=>kam.melyseg(b.kp[0],b.kp[1])-kam.melyseg(a.kp[0],a.kp[1]));
     const sp=q=>q[0].toFixed(1)+" "+q[1].toFixed(1);
     const ut2=(pts,zart)=>"M"+pts.map(sp).join("L")+(zart?"Z":"");
+    // a házak beúsznak (a csoport kis mása közben elhalványul): a ház a helyén áll, nem csúszik oda
+    const op=tHaz;
+    // a még halvány ház nem kap koppintást: a modell (vagy a csoport neve) a célpont
+    const opA=op<1?` opacity="${op.toFixed(3)}"${op<0.5?` style="pointer-events:none"`:""}`:"";
+    /* A név a második felében úszik be (addig a csoport neve áll). */
+    const na=tHaz>=1?1:sima((tHaz-0.35)/0.5);
     for(const h of latszo){
-      const f=forras.get(h.kod);
-      // ami a modellben nem szerepelt, az áttűnik; ami igen, az odacsúszik
-      const op=f||tHaz>=1?1:tHaz;
-      if(op<0.02) continue;
       const o="jHaz"+(h.van?" van":"")+(h.most?" most":"");
       const g=nagy(h), px=(h.sz||25)*g*kam.k;
       // a nagyított gyűrű és magasság: az arányok így is igazak maradnak
       const G=h.gyuru&&h.gyuru.map(([x,y])=>[h.kp[0]+(x-h.kp[0])*g, h.kp[1]+(y-h.kp[1])*g]);
-      const M=h.magas*gEgy;   // a magasság mindig az egységes szorzóval: az emeletek aránya igaz marad
-      // a még halvány ház nem kap koppintást: a modell (vagy a csoport neve) a célpont
-      const opA=op<1?` opacity="${op.toFixed(3)}"${op<0.5?` style="pointer-events:none"`:""}`:"";
+      const Mg=h.magas*gEgy;   // a magasság mindig az egységes szorzóval: az emeletek aránya igaz marad
       let felso=null;         // a név helye (a tető közepe)
       if(h.pont){
         const [cx,cy]=kam.p(h.kp[0],h.kp[1],0);
         svgHaz+=`<circle class="${o} pont" data-epv="ep:${esc(h.kod)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${Math.max(6.5,Math.min(10,px*0.4)).toFixed(1)}"${opA}/>`;
         felso=[cx,cy];
-      } else if(px<8&&!f){
+      } else if(px<8){
         svgHaz+=`<path class="${o} folt" data-epv="ep:${esc(h.kod)}" d="${ut(G.map(([x,y])=>P(x,y,0)),1)}"${opA}/>`;
       } else {
-        let A=G.map(([x,y])=>kam.p(x,y,0)), B=G.map(([x,y])=>kam.p(x,y,M));
-        felso=kam.p(h.kp[0],h.kp[1],M);
-        if(f&&tHaz<1&&f.alap.length===G.length){
-          const u=tHaz, mix=(m,w)=>[m[0]+(w[0]-m[0])*u, m[1]+(w[1]-m[1])*u];
-          A=A.map((q,i)=>mix(f.alap[i],q)); B=B.map((q,i)=>mix(f.teto[i],q));
-          felso=mix(f.kozep,felso);
-        }
+        const A=G.map(([x,y])=>kam.p(x,y,0)), B=G.map(([x,y])=>kam.p(x,y,Mg));
+        felso=kam.p(h.kp[0],h.kp[1],Mg);
         let falak="";
         for(let i=0;i<G.length;i++){
           const j=(i+1)%G.length, p=G[i], q=G[j];
@@ -4409,62 +4397,37 @@ function jelRajz(){
         svgHaz+=`<g class="${o}" data-epv="ep:${esc(h.kod)}"${opA}><g class="fal">${falak}</g>`
           +`<path class="tet" d="${ut2(B,1)}"/></g>`;
       }
-      // a név a KIRAJZOLT mérethez igazodik, nem a nagyításhoz: ami elég nagy, az megnevezhető
-      /* A megnyitható épület neve MINDIG kint van: azt tudja a hallgató
-         használni, és a nevén keresi. A többié akkor, ha elég nagyra nőtt,
-         vagy ha kevesen vannak a képen — a campus hét házát mind meg kell
-         nevezni, ott épp az a kérdés, melyik ház melyik; Budapest huszonhárom
-         chipje egymás hegyén-hátán viszont olvashatatlan. Szétnyílás közben
-         a nevek a második felében úsznak be (addig a csoport neve áll). */
-      if(px>=JEL_NEV_PX||h.van||latszo.length<=JEL_NEV_DB){
-        nevDb++;
-        const [lx,ly]=felso||kam.p(h.kp[0],h.kp[1],0);
-        const na=tHaz>=1?1:sima((tHaz-0.35)/0.5);
-        if(na>0.02&&jelBent(lx,ly))
-          cimke+=`<button class="jNev${h.van?" van":""}${h.most?" most":""}" data-epv="ep:${esc(h.kod)}"${halv(na)}`
-            +` style="left:${lx.toFixed(1)}px;top:${ly.toFixed(1)}px${na<1?`;opacity:${na.toFixed(3)}`:""}"`
-            +` aria-label="${esc(h.nev+" · "+(h.van?t.epvHasPlan:t.epvNoPlan))}">${esc(h.kod)}</button>`;
-      }
+      /* A megnyitható épület neve MINDIG kint van (ha elfér): azt tudja a
+         hallgató használni, és a nevén keresi. A többié akkor, ha elég nagyra
+         nőtt, vagy ha kevesen vannak a képen — a campus hét házát mind meg
+         kell nevezni, ott épp az a kérdés, melyik ház melyik; Budapest
+         huszonhárom chipje egymás hegyén-hátán viszont olvashatatlan. */
+      const [lx,ly]=felso||kam.p(h.kp[0],h.kp[1],0);
+      elemek.push({ reteg:"nev", kulcs:"ep:"+h.kod, x:lx, y:ly, op:na, nev:true,
+        kell:px>=JEL_NEV_PX||h.van||latszo.length<=JEL_NEV_DB,
+        cls:"jNev"+(h.van?" van":"")+(h.most?" most":""), txt:h.kod, rang:[h.most?1:0,h.van?1:0,px],
+        aria:h.nev+" · "+(h.van?t.epvHasPlan:t.epvNoPlan) });
     }
   }
 
-  /* 5. réteg: a települések jele. Közelebbről áttűnik a csoportokéba, mert
-     ott már azok mondják meg, hol vagyunk. */
-  if(mpp>JEL_VT0 && EPULETEK){
-    const op=tTel;
-    const tl=new Map();
-    for(const e of Object.values(EPULETEK.epuletek)){
-      const n=epvTel(e); if(!n||!epvHely(e)) continue;
-      if(!tl.has(n)) tl.set(n,[]);
-      tl.get(n).push(e);
-    }
-    /* Északról dél felé: a távolabbi település modellje kerül hátra, hogy a
-       közelebbi takarja — ugyanaz a festőalgoritmus, mint a házaknál. */
-    const telek=[...tl].map(([n,l])=>{
-      const hs=l.map(epvHely);
-      const w=hs.reduce((a,h)=>{ const q=JELVET.p(h.lon,h.lat); return [a[0]+q[0]/hs.length,a[1]+q[1]/hs.length]; },[0,0]);
-      return {n,l,w};
-    }).sort((a,b)=>b.w[1]-a.w[1]);
-    /* A modell mérete: Budapest és Székesfehérvár jele az ország térképén
-       telefonon 38 képpontra van egymástól, úgyhogy egy nagy modell a
-       szomszédjára ül. 0,15×keret a legnagyobb településé, a kisebbeké
-       arányosan kevesebb — így a modellek megállnak egymás mellett. */
-    for(const {n,l,w} of telek){
-      const [lx,ly]=kam.p(w[0],w[1],0);
-      if(!jelBent(lx,ly)) continue;
-      const van=l.filter(e=>e.navigalhato).length;
-      // a modell csak országos léptéken: alatta már a valódi házak állnak a helyükön
-      const adat=jelVarosAdat(l);
-      let cy=ly;
-      svgTel+=`<circle class="jPont" data-tel="${esc(n)}" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${adat?"4":"5.5"}" opacity="${op.toFixed(3)}"/>`;
-      if(adat){
-        const r=jelVarosSvg(adat,lx,ly,jelModellSzel(adat.length),"tel:"+n);
-        svgTel+=op<1?`<g opacity="${op.toFixed(3)}">${r.svg}</g>`:r.svg; cy=ly+r.teto;
-      }
-      cimke+=`<button class="jTel${adat?" alatt":""}" data-epv="tel:${esc(n)}"${halv(op)} style="left:${lx.toFixed(1)}px;top:${Math.max(0,cy).toFixed(1)}px${op<1?`;opacity:${op.toFixed(3)}`:""}"`
-        +` aria-label="${esc(t.epvPin.replace("%s",n).replace("%s",epvDb(l.length)).replace("%s",van))}">`
-        +`${esc(n)}</button>`;
-    }
+  jelElhelyez(elemek);
+
+  /* A modellek és a jelek: északról dél felé, hogy a közelebbi takarja a
+     távolabbit — ugyanaz a festőalgoritmus, mint a házaknál. */
+  let svgCsop="", svgTel="", cimke="";
+  for(const it of elemek.filter(e=>e.reteg!=="nev").sort((a,b)=>b.wy-a.wy)){
+    const cs=it.reteg==="csop";
+    let s=`<circle class="jPont${cs?" csop":""}" cx="${it.x.toFixed(1)}" cy="${it.y.toFixed(1)}" r="${it.adat?(cs?"3.5":"4"):(cs?"4.5":"5.5")}" opacity="${it.pontOp.toFixed(3)}"/>`;
+    if(it.adat&&it.a>0.01)
+      s+=`<g opacity="${it.a.toFixed(3)}"${it.a<0.5?` style="pointer-events:none"`:""}>${jelVarosSvg(it.adat,it.x,it.y,it.nom*it.s,it.kulcs,it.geo)}</g>`;
+    if(cs) svgCsop+=s; else svgTel+=s;
+  }
+  for(const it of elemek){
+    // a modelles település (csoport) neve a házai ALATT áll, a többié a jele (a tető) fölött
+    const top=it.adat?it.y+it.s*it.m.b:it.y;
+    cimke+=`<button class="${it.cls}${it.adat?" alatt":""}" data-epv="${esc(it.kulcs)}"${halv(it.a)}`
+      +` style="left:${it.x.toFixed(1)}px;top:${top.toFixed(1)}px${it.a<1?`;opacity:${it.a.toFixed(3)}`:""}"`
+      +` aria-label="${esc(it.aria)}">${esc(it.txt)}</button>`;
   }
   svg+=svgHaz+svgCsop+svgTel;
   return `<svg viewBox="0 0 ${JEL.W} ${JEL.H}" aria-hidden="true" focusable="false">${svg}</svg>${cimke}`;
@@ -4531,23 +4494,28 @@ function jelVarosAdat(tag){
 
 /* A modell a saját, rögzített ferde kamerájával rajzolódik (a térkép dőlése
    országos léptéken 0), és a TALPA kerül a település pontjára. Így a lapos
-   térképen is állónak látszik, mint a régi, képes térképek házikói. */
-/* ofs: a modell kirajzolt eltolása (jelCimkek) — a szétnyíláshoz kell, hogy a
-   házak onnan induljanak, ahol a modell épp áll. A `hazak` a házak
-   képernyő-csúcsai (talp és tető), ugyanabban a sorrendben, mint a valódi
-   ház gyűrűje (mindkettő ugyanaz az OSM-körvonal, ugyanúgy fordítva). */
-function jelVarosSvg(adat, lx, ly, szel, cel, ofs){
+   térképen is állónak látszik, mint a régi, képes térképek házikói. A
+   geometria a modell saját egységeiben (méter) van; a kirajzolt méret ennek
+   egyenes arányú nagyítása, így a befoglalója is (jelElhelyez). */
+function jelModellGeo(adat){
   const t=VAROS_DOL*Math.PI/180, ct=Math.cos(t), st=Math.sin(t);
-  const px=[], py=[];
-  for(const b of adat) for(const [gx,gy] of b.gyuru) for(const z of [0,b.magas]){
-    px.push(b.kx+gx); py.push(-((b.ky+gy)*ct)-z*st); }
-  const sz=Math.max(1,Math.max(...px)-Math.min(...px));
-  const s=szel/sz;
+  let x0=Infinity,x1=-Infinity,y0=Infinity,talp=-Infinity;
+  for(const b of adat) for(const [gx,gy] of b.gyuru){
+    const e=b.kx+gx, n=-(b.ky+gy)*ct;
+    if(e<x0)x0=e; if(e>x1)x1=e;
+    if(n-b.magas*st<y0) y0=n-b.magas*st;
+    if(n>talp) talp=n;
+  }
+  // a házankénti árnyék kicsit túlnyúlik a falakon
+  let l=x0, r=x1, a=talp;
+  for(const b of adat){ l=Math.min(l,b.kx-b.sz*.62); r=Math.max(r,b.kx+b.sz*.62); a=Math.max(a,-(b.ky*ct)+b.sz*.2); }
+  return { ct, st, sz:Math.max(1,x1-x0), talp, l, r, t:y0, b:a };
+}
+function jelVarosSvg(adat, lx, ly, szel, cel, geo){
+  const g=geo||jelModellGeo(adat), ct=g.ct, st=g.st, s=szel/g.sz;
   const P=(e,n,z)=>[(e*s).toFixed(1),((-(n*ct)-(z||0)*st)*s).toFixed(1)];
   const ut=p=>"M"+p.map(q=>q.join(" ")).join("L")+"Z";
   const feny=(nx,ny)=>Math.max(0,Math.min(1,.5+.5*(nx*-.55+ny*-.84)));
-  // a talp: a földszinti pontok legalsó vetülete, hogy a modell a ponton álljon
-  const talp=Math.max(...adat.flatMap(b=>b.gyuru.map(([gx,gy])=>-((b.ky+gy)*ct)*s)));
   let svg="";
   for(const b of adat.slice().sort((a,c)=>(c.ky)-(a.ky))){     // hátulról előre
     let falak="";
@@ -4566,18 +4534,8 @@ function jelVarosSvg(adat, lx, ly, szel, cel, ofs){
       +`<g class="jHaz${b.van?" van":""}${b.most?" most":""}"><g class="fal">${falak}</g>`
       +`<path class="tet" d="${ut(b.gyuru.map(([gx,gy])=>P(b.kx+gx,b.ky+gy,b.magas)))}"/></g>`;
   }
-  const teto=Math.min(...py)*s - talp;       // a modell teteje a talphoz képest
-  const ox=lx+(ofs?ofs.x:0), oy=ly+talp+(ofs?ofs.y:0);
-  const Q=(e,n,z)=>[ox+e*s, oy+(-(n*ct)-(z||0)*st)*s];
-  const hazak=adat.map(b=>{ const teto=b.gyuru.map(([gx,gy])=>Q(b.kx+gx,b.ky+gy,b.magas));
-    return { kod:b.kod, alap:b.gyuru.map(([gx,gy])=>Q(b.kx+gx,b.ky+gy,0)), teto,
-             kozep:[teto.reduce((a,q)=>a+q[0],0)/teto.length, teto.reduce((a,q)=>a+q[1],0)/teto.length] }; });
-  const arnyek=`<g transform="translate(${ox.toFixed(1)},${oy.toFixed(1)})">`
-    +adat.map(b=>{ const [ax,ay]=P(b.kx,b.ky,0);
-      return `<ellipse class="jArny" cx="${ax}" cy="${ay}" rx="${(b.sz*s*.62).toFixed(1)}" ry="${(b.sz*s*.2).toFixed(1)}"/>`; }).join("")+`</g>`;
-  return { svg:`<g class="jVar" data-epv="${esc(cel)}" data-x="${lx.toFixed(1)}" data-y="${(ly+talp).toFixed(1)}"`
-             +` transform="translate(${lx.toFixed(1)},${(ly+talp).toFixed(1)})">${svg}</g>`,
-           teto, hazak, arnyek, talp:Math.max(...hazak.flatMap(h=>h.alap.map(q=>q[1]))) };
+  return `<g class="jVar" data-epv="${esc(cel)}" data-x="${lx.toFixed(1)}" data-y="${ly.toFixed(1)}"`
+    +` transform="translate(${lx.toFixed(1)},${(ly-g.talp*s).toFixed(1)})">${svg}</g>`;
 }
 
 /* ---------------------------------------------------- a kamera vezérlése */
@@ -4592,7 +4550,11 @@ function jelMeret(){
   if(!r.width||!r.height) return false;
   JEL.W=Math.round(r.width); JEL.H=Math.round(r.height);
   const z=szabad();
-  JEL.sz={l:z.l, r:MOB()?0:z.r, t:z.t, b:z.b};
+  /* Telefonon a jelmagyarázat és a forrás kártyája a térkép tetején áll:
+     ami alá kerülne, az nem látszana (a modellek és a címkék ott elhalványulnak). */
+  const ib=MOB()&&$("terkepInfo"), ir=ib&&ib.offsetParent&&ib.getBoundingClientRect();
+  const t=ir&&ir.height&&ir.top<r.top+r.height/3 ? Math.max(z.t,ir.bottom-r.top+4) : z.t;
+  JEL.sz={l:z.l, r:MOB()?0:z.r, t, b:z.b};
   JEL.ox=(JEL.sz.l-JEL.sz.r)/2; JEL.oy=(JEL.sz.t-JEL.sz.b)/2;
   return true;
 }
@@ -4607,160 +4569,149 @@ function jelFrissit(){
   JEL.kepkocka++;
   h.innerHTML=jelRajz();
   h.dataset.mpp=jelMpp().toFixed(2);
-  jelCimkek(h);
-  if(JEL.siklik) jelIndit();          // a még csúszó címkéknek a kamera megállta után is jár képkocka
+  if(JEL.siklik) jelIndit();          // a még áttűnő rátéteknek a kamera megállta után is jár képkocka
 }
-/* A rátétek (a települések modellje és minden címke) helyét a KIRAJZOLT
-   képen mérjük ki: négy oldal, növekvő távolságon, az első teljesen tiszta
-   hely nyer — ugyanaz az eljárás, mint a régi térkép jeleinél. A JEL a
-   helyén marad (az SVG-ben van), a rátét mozdul, és ha messzire került,
-   szár köti vissza. Egyszerű széttolás nem elég: Nagymaros és Budapest az
-   ország térképén 22 képpontra van egymástól, és a széttolt chip 200
-   képpontra szállt el a saját pontjától.
-   A hely STABIL és CSÚSZIK: előbb az otthon (ha tiszta), aztán az előző
-   képkocka helye (ha még tiszta), csak utána keres; az új helyére pedig
-   JEL_SIKLAS idővel csúszik, nem ugrik. Korábban minden képkocka elölről
-   választott, és nagyítás közben a címkék és a modellek két egyformán jó
-   hely közt 60–200 képpontot ugráltak ide-oda (élesben: „az épületek
-   ide-oda ugrálnak”). A kulcs a data-epv: a rátét a következő képkockán
-   ugyanaz, akkor is, ha a DOM-ja új. */
-function jelCimkek(h){
-  const el=[...h.querySelectorAll(".jTel,.jNev")];
-  const mod=[...h.querySelectorAll("g.jVar")];
-  const N=JEL.kepkocka, most=performance.now();
-  /* Nyugvó kamera: a hiszterézis (lent) csak mozgás közben kell, hogy a
-     címke ne ingázzon; megálláskor ami csak a tartalék miatt maradt kint, az
-     hazacsúszik. Ehhez a mozgás utáni első képkocka is lefut (siklik). */
-  const sig=[JEL.k,JEL.cx,JEL.cy,JEL.rot,JEL.dolX,JEL.W,JEL.H,JEL.sz.l,JEL.sz.b].join();
-  if(sig!==JEL.cimkeSig){ JEL.cimkeSig=sig; JEL.mozgott=most; }
-  // 150 ms mozdulatlanság után nyugvó: egy képkockányi szünet egy folytonos mozdulatban még nem az
-  const nyugvo=most-(JEL.mozgott||0)>150;
-  const vege=()=>{ let sik=most-(JEL.mozgott||0)<=200;
-    for(const [k,e] of JEL.hely){ if(e.n!==N){ JEL.hely.delete(k); continue; }
-      if(Math.abs(e.x-e.tx)+Math.abs(e.y-e.ty)>0.6) sik=true; }
-    JEL.siklik=sik; };
-  if((!el.length&&!mod.length)||el.length>40){ vege(); return; }
-  const hr=h.getBoundingClientRect(), sv=h.querySelector("svg");
-  const fed=(a,b)=>a.l<b.l+b.w&&b.l<a.l+a.w&&a.t<b.t+b.h&&b.t<a.t+a.h;
-  /* A keret a SZABAD terület: a panel (asztalon) és az alsó lap (telefonon)
-     alá szorított címke nem látszana, és nem lehetne megkoppintani. */
-  const Z=JEL.sz;
-  const keretbe=r=>({ l:Math.max(Z.l+2,Math.min(hr.width-Z.r-r.w-2,r.l)),
-                      t:Math.max(Z.t+2,Math.min(hr.height-Z.b-r.h-2,r.t)), w:r.w, h:r.h });
-  const rect=e=>{ const r=e.getBoundingClientRect();
-    return {l:r.left-hr.left, t:r.top-hr.top, w:r.width, h:r.height}; };
-  /* A szár a doboz LEGKÖZELEBBI SZÉLÉIG megy, nem a közepéig: a közepéig
-     húzva átszelte a modellt, mintha vonal lenne rajzolva a házakra. */
-  const szarhoz=(px,py,r)=>{
-    const x=Math.max(r.l,Math.min(r.l+r.w,px)), y=Math.max(r.t,Math.min(r.t+r.h,py));
-    return (x===px&&y===py)?null:[x,y];     // a dobozon belülről nincs mit kötni
-  };
-  const szar=(x1,y1,x2,y2)=>{ if(!sv) return;
-    const ln=document.createElementNS("http://www.w3.org/2000/svg","line");
-    ln.setAttribute("class","jSzar");
-    ln.setAttribute("x1",(+x1).toFixed(1)); ln.setAttribute("y1",(+y1).toFixed(1));
-    ln.setAttribute("x2",x2.toFixed(1)); ln.setAttribute("y2",y2.toFixed(1));
-    sv.appendChild(ln); };
-  /* Tiszta-e egy hely: `tilt` a már elfoglalt téglalapok, `jelek` a pontok,
-     amikre nem szabad ráülni (a sajátjára igen: a modell azon ÁLL). */
-  const tiszta=(r,tilt,jelek,sajat)=>!tilt.some(q=>fed(r,q))
-    &&!jelek.some(([x,y],j)=>j!==sajat&&x>r.l-5&&x<r.l+r.w+5&&y>r.t-5&&y<r.t+r.h+5);
-  /* Az első tiszta hely (négy oldal, növekvő távolságon) — vagy ha a rátétnek
-     volt már helye (pref), a tiszták közül az ahhoz legközelebbi: különben
-     egy kiszorított címke a jele egyik oldaláról a másikra lendült át. */
-  const hova=(a,tilt,jelek,sajat,tav,pref)=>{
-    let jo=null, jd=Infinity;
-    for(const ki of tav) for(const [dx,dy] of (ki?[[0,-ki],[ki,0],[-ki,0],[0,ki]]:[[0,0]])){
-      const r=keretbe({l:a.l+dx, t:a.t+dy, w:a.w, h:a.h});
-      if(!tiszta(r,tilt,jelek,sajat)) continue;
-      if(!pref) return r;
-      const d=Math.hypot(r.l-a.l-pref.tx,r.t-a.t-pref.ty)+ki*0.5;
-      if(d<jd){ jd=d; jo=r; }
-    }
-    return jo;
-  };
-  /* Hiszterézis: ami már ki van tolva, mozgás közben csak akkor megy haza,
-     ha az otthona tágabban (8 képponttal) is szabad — a határon különben
-     képkockánként hol szabad volt, hol nem, és a címke ide-oda járt. */
-  const valaszt=(kulcs,a,tilt,jelek,sajat,tav)=>{
-    const otthon=keretbe(a), e=JEL.hely.get(kulcs);
-    const kint=!nyugvo&&!!e&&Math.abs(e.tx)+Math.abs(e.ty)>0.5;
-    if(tiszta(kint?{l:otthon.l-8,t:otthon.t-8,w:otthon.w+16,h:otthon.h+16}:otthon,tilt,jelek,sajat)) return otthon;
-    if(e){ const r=keretbe({l:a.l+e.tx, t:a.t+e.ty, w:a.w, h:a.h}); if(tiszta(r,tilt,jelek,sajat)) return r; }
-    return hova(a,tilt,jelek,sajat,tav,e);
-  };
-  /* A kirajzolt eltolás a célja után csúszik; ami most jelent meg (vagy
-     rég nem látszott), az rögtön a helyén áll. */
-  const kovet=(kulcs,tx,ty)=>{
-    let e=JEL.hely.get(kulcs);
-    if(!e||most-e.t>400){ e={x:tx,y:ty,tx,ty,t:most,n:N}; JEL.hely.set(kulcs,e); return e; }
-    const dt=Math.min(100,Math.max(0,most-e.t)), a=1-Math.exp(-dt/JEL_SIKLAS);
-    // a csúszás sebessége is korlátos: egy nagy áthelyezés se rántson egy képkockán
-    let mx=(tx-e.x)*a, my=(ty-e.y)*a; const v=Math.hypot(mx,my), lim=JEL_SIKLAS_V*Math.max(dt,8);
-    if(v>lim){ mx*=lim/v; my*=lim/v; }
-    e.tx=tx; e.ty=ty; e.x+=mx; e.y+=my; e.t=most; e.n=N;
-    if(Math.abs(e.x-tx)<0.5) e.x=tx;
-    if(Math.abs(e.y-ty)<0.5) e.y=ty;
-    return e;
-  };
-  /* 1. a települések modellje. Országos léptéken Budapest és Székesfehérvár
-     jele 38 képpontra van egymástól, a modellek viszont 60–90 szélesek:
-     egymásra ültek, és egy házkupacnak látszottak két város helyett. */
-  /* MINDEN település pontja számít, nem csak a modelleseké: Nagymarosnak
-     nincs körvonalas épülete (tehát modellje sem), és Budapest modellje
-     pont ráült a jelére. */
-  const jelek=[...h.querySelectorAll("circle.jPont")].map(c=>[+c.getAttribute("cx"),+c.getAttribute("cy")]);
-  const mPont=mod.map(g=>jelek.findIndex(q=>Math.abs(q[0]-g.dataset.x)<1));
-  const foglalt=[];
-  // 9 képpont köz: összeérve a két modell egyetlen házkupacnak látszott
-  const koz=r=>({l:r.l-9, t:r.t-9, w:r.w+18, h:r.h+18});
-  mod.forEach((g,i)=>{
-    const a=rect(g), kulcs="M:"+g.dataset.epv;
-    const r=valaszt(kulcs,a,foglalt.map(koz),jelek,mPont[i],[0,18,34,52,74,98])||keretbe(a);
-    const e=kovet(kulcs,r.l-a.l,r.t-a.t);
-    g.setAttribute("transform",`translate(${(+g.dataset.x+e.x).toFixed(1)},${(+g.dataset.y+e.y).toFixed(1)})`);
-    foglalt.push(r);
-    g.__r={l:a.l+e.x, t:a.t+e.y, w:a.w, h:a.h};
-    if(Math.abs(e.x)+Math.abs(e.y)>16){
-      const v=szarhoz(+g.dataset.x,+g.dataset.y,g.__r);
-      if(v) szar(g.dataset.x,g.dataset.y,v[0],v[1]);
-    }
-  });
-  /* 2. a címke a MODELLJE fölé kerül (ha van), különben a jele fölé marad. */
-  for(const e of el){
-    const g=mod.find(g=>g.dataset.epv===e.dataset.epv); if(!g) continue;
-    const r=g.__r;
-    e.style.left=(r.l+r.w/2).toFixed(1)+"px";
-    e.style.top=(e.classList.contains("alatt")?r.t+r.h:r.t).toFixed(1)+"px";
-  }
-  el.forEach(e=>{ e.style.setProperty("--dx","0px"); e.style.setProperty("--dy","0px"); });
-  const alap=el.map(rect);
-  const pont=el.map(e=>[parseFloat(e.style.left)||0, parseFloat(e.style.top)||0]);
-  // a fontosabb kapja az első helyet: település, csoport, végül a házak neve
-  const rang=e=>e.classList.contains("jTel")?(e.classList.contains("csop")?1:2):0;
-  const sorrend=el.map((e,i)=>i).sort((a,b)=>rang(el[b])-rang(el[a]));
-  const kesz=foglalt.slice();
-  for(const i of sorrend){
-    const e=el[i], kulcs="L:"+e.dataset.epv+(e.classList.contains("jNev")?":n":":t");
-    let r;
-    /* Az áttűnőben lévő (halvány) címke nem akadály és nem keres helyet: ott
-       marad, ahol volt — különben a két lépcső címkéi egymást tologatták. */
-    if(e.dataset.halv){ const p=JEL.hely.get(kulcs);
-      r=keretbe({l:alap[i].l+(p?p.tx:0), t:alap[i].t+(p?p.ty:0), w:alap[i].w, h:alap[i].h}); }
-    /* Ha egyetlen hely sem tiszta, a keretbe szorítva marad: egy kilógó
-       címke rosszabb, mint egy takaró. */
-    else r=valaszt(kulcs,alap[i],kesz,pont,-1,[0,14,28,44,62,84,110])
-          ||keretbe({l:alap[i].l, t:alap[i].t-84, w:alap[i].w, h:alap[i].h});
-    const p=kovet(kulcs,r.l-alap[i].l,r.t-alap[i].t);
-    e.style.setProperty("--dx",p.x.toFixed(1)+"px");
-    e.style.setProperty("--dy",p.y.toFixed(1)+"px");
-    if(!e.dataset.halv) kesz.push(r);
-    if(Math.abs(p.x)+Math.abs(p.y)>16){
-      const v=szarhoz(pont[i][0],pont[i][1],{l:alap[i].l+p.x, t:alap[i].t+p.y, w:alap[i].w, h:alap[i].h});
-      if(v) szar(pont[i][0],pont[i][1],v[0],v[1]);
+/* A rátétek (a települések és a csoportok modellje, minden címke) a SAJÁT
+   JELÜKHÖZ kötve állnak, és onnan SOHA nem mozdulnak el: ha a kamera áll,
+   semmi nem mozog, ha mozog, minden pontosan vele. Ami nem fér el, az
+   ELHALVÁNYUL (rangsor szerint a kevésbé fontos), és ha újra elfér,
+   ugyanott tűnik fel — ahogy a térképek feliratai.
+   Korábban a rátét odébb csúszott a jelétől, ha ütközött (négy oldal,
+   növekvő távolság, szárral visszakötve), és a nagyítással minden képkockán
+   máshová került: előbb ugrált, simítva pedig folyton csúszkált, a kamera
+   megállta után is hazafelé (élesben: „még mindig vannak indokolatlan
+   mozgások”; mérve egy ország → OA görgetésen a címkék 1600, a modellek
+   670 képpontot mentek a jelükhöz képest, nyugvó nézetben is 110 képpontra
+   a jelüktől). A széttolás helyett most:
+   - a modell akkora, amekkora elfér: a magasabb rangú szomszédok és MINDEN
+     másik jel (pont) közt a legnagyobb méretarány, legfeljebb a névleges,
+     legalább JEL_MOD_MIN széles. Ez a kamera folytonos függvénye: a
+     nagyítással a modell együtt nő, ahogy egy közeledő tárgy;
+   - ami így sem fér el, vagy kilógna a szabad részből, az elhalványul
+     (JEL_ATTUN), és nem koppintható (data-halv);
+   - megjelenni JEL_HISZT-tel több hely kell, mint ottmaradni: a határon
+     különben képkockánként ki-be villogna. */
+const JEL_ATTUN = 180;          // ms: ennyi alatt tűnik fel vagy el egy rátét
+const JEL_KOZ = 8;              // px: két modell közti levegő (összeérve egy házkupacnak látszottak)
+const JEL_KOZ_C = 3;            // px: két címke közt
+const JEL_HISZT = 5;            // px: megjelenni ennyivel több hely kell, mint ottmaradni
+const JEL_MOD_MIN = 32;         // px: ennél keskenyebb modell már nem mutat semmit (a teszt 30-at kér, az árnyék kerekítése miatt tartalékkal)
+/* Egy címke mérete (a szöveg és az osztály szerint; a betűk betöltése után újramérve). */
+const jelMeretTar = new Map();
+if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener("loadingdone",()=>jelMeretTar.clear());
+function jelCimkeMeret(cls, txt){
+  const k=cls+"|"+txt; let m=jelMeretTar.get(k); if(m) return m;
+  // ugyanott mérve, ahol a címke áll (ugyanaz a betű), és utána rögtön ki is véve
+  const p=document.createElement("div"); p.setAttribute("aria-hidden","true");
+  p.style.cssText="position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none";
+  p.innerHTML=`<button class="${cls}" tabindex="-1" style="transform:none;margin:0">${esc(txt)}</button>`;
+  jelHost().parentElement.appendChild(p);
+  const r=p.firstChild.getBoundingClientRect(); p.remove();
+  m=[r.width,r.height]; jelMeretTar.set(k,m); return m;
+}
+/* Egy rátét s méretaránynál: a MODELL téglalapja (s-sel nő, a talpa a jelen
+   áll) és a fix téglalapok: a címke és a saját jele körül 5 képpont (a
+   jelére más ne üljön rá). Nem egy közös befoglaló: a modell melletti üres
+   sarkot az is foglaltnak vette, és egymás mellé férő kerületek tűntek el.
+   A méretet csak a modell téglalapja köti (az s-sel folytonosan változik);
+   ha a fix részek ütköznek, az a láthatóság dolga. */
+function jelDoboz(it, s){
+  const hw=it.lw/2, x=it.x, y=it.y, p={l:x-5,r:x+5,t:y-5,b:y+5};
+  if(it.m){ const m=it.m;
+    return { mod:{l:x+s*m.l, r:x+s*m.r, t:y+s*m.t, b:y, mod:1},
+             fix:[{l:x-hw, r:x+hw, t:y+4, b:y+4+it.lh}, p] }; }          // .alatt: 4px a talp alatt
+  if(it.nev) return { mod:null, fix:[{l:x-hw, r:x+hw, t:y-it.lh/2, b:y+it.lh/2}] };  // .jNev: a tető közepén
+  return { mod:null, fix:[{l:x-hw, r:x+hw, t:y-11-it.lh, b:y-11}, p] };   // .jTel: 11px a jel fölött
+}
+const jelKulon1 = (a,b,h) => { const g=(a.mod&&b.mod?JEL_KOZ:JEL_KOZ_C)+(h||0);
+  return a.r+g<=b.l||b.r+g<=a.l||a.b+g<=b.t||b.b+g<=a.t; };
+const jelReszek = D => D.mod?[D.mod,...D.fix]:D.fix;
+/* Két rátét nem ér össze (két modell közt JEL_KOZ a levegő: összeérve egy
+   házkupacnak látszottak, máskor JEL_KOZ_C). csakMod: csak a modellt érintő
+   párok — a méretnél csak ezek számítanak. */
+const jelKulon = (A,B,h,csakMod) => jelReszek(A).every(a=>jelReszek(B).every(b=>
+  (csakMod&&!a.mod&&!b.mod) || jelKulon1(a,b,h)));
+const jelBenne = (d,x,y,m) => !!d&&x>d.l-m&&x<d.r+m&&y>d.t-m&&y<d.b+m;
+const jelBefog = D => { const A=jelReszek(D);
+  return { l:Math.min(...A.map(d=>d.l)), r:Math.max(...A.map(d=>d.r)),
+           t:Math.min(...A.map(d=>d.t)), b:Math.max(...A.map(d=>d.b)) }; };
+function jelElhelyez(elemek){
+  const most=performance.now(), N=JEL.kepkocka, Z=JEL.sz;
+  const keret={ l:Z.l+2, r:JEL.W-Z.r-2, t:Z.t+2, b:JEL.H-Z.b-2 };
+  for(const it of elemek){
+    [it.lw,it.lh]=jelCimkeMeret(it.cls+(it.adat?" alatt":""),it.txt);
+    it.s=1; it.smin=0;
+    if(it.adat){
+      const g=it.geo=jelModellGeo(it.adat), k=it.nom/g.sz;
+      // a talp a jelen áll; az árnyék alul pár képpontot a címke alá bújik
+      it.m={ l:g.l*k, r:g.r*k, t:(g.t-g.talp)*k, b:0 };
+      it.smin=Math.min(1,JEL_MOD_MIN/Math.max(1,it.m.r-it.m.l));
     }
   }
-  vege();
+  const rangra=(a,b)=>{ for(let i=0;i<Math.max(a.rang.length,b.rang.length);i++){
+    const d=(b.rang[i]||0)-(a.rang[i]||0); if(d) return d; } return a.kulcs<b.kulcs?-1:1; };
+  /* A legnagyobb méretarány (0–1), amelynél a jo() még igaz: a doboz s-sel
+     minden irányban csak nő, tehát a jo() monoton. */
+  const felez=jo=>{ if(jo(1)) return 1; if(!jo(0)) return 0;
+    let lo=0, hi=1; for(let i=0;i<12;i++){ const m=(lo+hi)/2; if(jo(m)) lo=m; else hi=m; } return lo; };
+  const bennKeret=(d,h)=>d.l>=keret.l+h&&d.r<=keret.r-h&&d.t>=keret.t+h&&d.b<=keret.b-h;
+  let fut=false;
+  /* Rétegenként külön: az áttűnés két rétege (település ↔ csoport, csoport ↔
+     ház) nem szorítja ki egymást, különben a határon egymást tologatták. */
+  for(const reteg of ["tel","csop","nev"]){
+    const l=elemek.filter(e=>e.reteg===reteg).sort(rangra);
+    const doboz=(it,s)=>jelDoboz(it,it.m?s:1);
+    /* Két rátét közös legnagyobb méretaránya, amelynél még nem érnek össze. */
+    const par=(a,b)=>felez(s=>jelKulon(doboz(a,s),doboz(b,s),0,true));
+    /* 1. Ki látszik: rangsor szerint, a LEGKISEBB méretükön mérve — ami így
+       sem fér el egy fontosabb mellett, vagy kilógna a szabad részből, az
+       elhalványul. Megjelenni JEL_HISZT-tel több hely kell. */
+    const kint=[];
+    for(const it of l){
+      const st=JEL.hely.get(it.kulcs), h=st&&st.cel===1&&most-st.t<400?0:JEL_HISZT;
+      const ok=it.kell!==false && bennKeret(jelBefog(doboz(it,it.smin)),h)
+        && kint.every(a=>{ const s=Math.max(a.smin,it.smin);
+             return jelKulon(doboz(it,s),doboz(a,s),h); });
+      it.ok=ok; if(ok) kint.push(it);
+    }
+    /* 2. Áttűnés: a látszók beúsznak, a többiek kiúsznak (ugyanott). */
+    for(const it of l){
+      let st=JEL.hely.get(it.kulcs);
+      if(!st||most-st.t>400){ st={op:0,cel:0,t:most}; JEL.hely.set(it.kulcs,st); }
+      // egy szünet utáni első képkocka se ugorjon: legfeljebb két képkockányi lépés
+      const dt=Math.min(34,Math.max(0,most-st.t));
+      st.cel=it.ok?1:0;
+      st.op=it.ok?Math.min(1,st.op+dt/JEL_ATTUN):Math.max(0,st.op-dt/JEL_ATTUN);
+      st.t=most; st.n=N;
+      if(st.op!==st.cel) fut=true;
+      it.w=st.op; it.a=it.op*st.op; it.st=st;
+    }
+    /* 3. A modell mérete: akkora, amekkora elfér — a látszó (vagy épp áttűnő)
+       szomszédok mellett, MINDEN másik jelet (pontot) szabadon hagyva, és a
+       szabad részen belül. Mind a kamera folytonos függvénye, tehát a
+       nagyítással a modell egyenletesen nő vagy fogy, nem ugrik; egy
+       szomszéd fel- vagy eltűnésekor a hatása az áttűnésével együtt jön vagy
+       múlik. A címke és a jel helye nem függ a mérettől: ha az ütközik, azt
+       a láthatóság döntötte el (1.). */
+    for(const it of l){ if(!it.m) continue;
+      /* Ami épp eltűnik, az a mostani méretén halványul el: a kép szélén
+         (ahol a mérete már semmibe szorulna) különben egy képkockán összeugrott. */
+      if(!it.ok&&it.st.s!=null){ it.s=it.st.s; continue; }
+      let s=felez(s=>bennKeret(jelDoboz(it,s).mod,0));
+      for(const p of l) if(p!==it) s=Math.min(s,felez(s=>!jelBenne(jelDoboz(it,s).mod,p.x,p.y,4)));
+      for(const b of l){ if(b===it||!b.w) continue;
+        const g=par(it,b); s=Math.min(s,g+(1-g)*(1-b.w)); }
+      it.s=it.st.s=Math.max(it.smin,s);
+    }
+    /* Egy elrejtett hely pontja, amire egy fontosabb modell a legkisebb
+       méretén is ráül, vele együtt halványul el: alatta úgysem látszana, és
+       egy félig kilógó pötty azt mondaná, hogy ott van valami más is. */
+    for(const it of l){ let fed=0;
+      if(!it.ok) for(const b of l) if(b!==it&&b.m&&b.w&&jelBenne(jelDoboz(b,b.s).mod,it.x,it.y,4)) fed=Math.max(fed,b.w);
+      it.pontOp=it.op*(1-fed); }
+  }
+  for(const [k,st] of JEL.hely) if(most-st.t>400) JEL.hely.delete(k);
+  JEL.siklik=fut;
 }
 /* Egy világbeli befoglalóra illesztés. A dőlés miatt a kép függőlegesen
    összenyomódik, ezért a magasságot a dőléssel osztjuk — különben a cél
@@ -5404,7 +5355,7 @@ function epvZar(opt){
    lista görgetését is visszaállítaná, és telefonon a címsor ki-be csúszása
    is átméretezés. */
 addEventListener("resize",()=>{ if(!epvNyitva()) return;
-  clearTimeout(jelCimkek.rz); jelCimkek.rz=setTimeout(()=>{
+  clearTimeout(jelFrissit.rz); jelFrissit.rz=setTimeout(()=>{
     if(!epvNyitva()) return;
     JEL.kMin=0; epvJelenetInit();      // más kivágat: a kicsinyítés alsó határa is más
   },150); });
