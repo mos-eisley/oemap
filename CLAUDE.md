@@ -96,43 +96,73 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
   | 300 fölött | a TELEPÜLÉSEK kis mása | melyik városban |
   | 230–300 | a kettő áttűnik egymásba | |
   | 10–230 | a CSOPORTOK (kerület, telephely) kis mása | melyik campuson |
-  | 5–10 | a csoport kis mása SZÉTNYÍLIK a valódi házakba | |
+  | 5–10 | a csoport kis mása ÁTTŰNIK a valódi házakba | |
   | 5 alatt | a VALÓDI házak, a valódi helyükön | melyik ház |
   A két modell-lépcső ugyanazzal a kóddal készül (`jelVarosAdat`,
   `jelVarosSvg`), csak más halmazra; a háznál a HELY igaz, a MÉRET nem.
   A határok ott vannak, ahol a következő lépcső már értelmes méretű: 5–10
   m/képponton egy 800 m-es campus 80–160 képpont, ott már a házak a téma.
-- **A nagyítás SIMA: semmi nem ugrik** (élesben: „ahogy nagyítok bele egyre
-  jobban, az épületek ide-oda ugrálnak, sokkal smoothabbnak kéne lennie”).
-  Mérve három oka volt, mindhárom javítva:
-  - **A címkék és a modellek helye ugrált.** Az ütközéskerülő elhelyezés
-    (`jelCimkek()`) minden képkockán elölről választott, és nagyítás közben
-    két egyformán jó hely közt 60–200 képpontot ugrált ide-oda. Most a hely
-    EMLÉKSZIK (`JEL.hely`, kulcs a `data-epv`): előbb az otthon (ha már ki
-    volt tolva, mozgás közben csak 8 képpontnyi tartalékkal), aztán az előző
-    hely (ha még tiszta), csak utána keres — és ott is az előzőhöz
-    legközelebbi tiszta helyet; az új helyére CSÚSZIK (`JEL_SIKLAS` 110 ms,
-    legfeljebb `JEL_SIKLAS_V` 0,8 px/ms), a csúszás kedvéért a képkocka-hurok
-    a kamera megállta után is fut (`JEL.siklik`). 150 ms mozdulatlanság után
-    a tartalék elmarad, és ami csak miatta maradt kint, hazacsúszik —
-    különben a Budapest-nézetben a VIII. kerület modellje a repülésből
-    megmaradt eltolással a Duna rossz oldalán állt. A „nyugvó” nem egy
-    képkocka: egyetlen kocka szünettel minden második kocka nyugvónak
-    látszott, és a címkék a két szabály közt ingáztak. A gesztusok nem
-    rajzolnak azonnal, csak képkockát kérnek (`jelKer()`): egy képkockán a
-    jelenet legfeljebb egyszer épül újra. Mérve: egy folytonos
-    nagyításon az ország fölött az OA-ig a leggyorsabb elmozdulás 0,8 px/ms
-    (korábban egy képkockán 200 px), az oda-vissza ingázás 2–3 (emlékezet
-    nélkül 25–32). Az áttűnőben lévő, halvány címke (`data-halv`) nem
-    akadály, nem keres helyet, és nem koppintható.
+- **A nagyítás SIMA, és semmi nem mozdul a jelétől** (élesben előbb: „ahogy
+  nagyítok bele egyre jobban, az épületek ide-oda ugrálnak, sokkal
+  smoothabbnak kéne lennie”, a simítás után: „jobb, de még mindig vannak
+  indokolatlan mozgások”). Az elv: **a kamerán kívül semmi nem mozog.** Egy
+  rátét (modell, címke) a SAJÁT JELÉHEZ kötve áll; ami nem fér el, az
+  ELHALVÁNYUL, nem odébb megy; a modell akkora, amekkora elfér. Mérve
+  (képkockánként minden rátét helye a saját jelének vetített helyéhez
+  képest, valódi görgővel, tapipaddal, csippentéssel és húzással): a
+  címkék, a nevek és a házak elmozdulása a jelükhöz képest 0, álló kamera
+  mellett semmi nem mozdul. Előtte ugyanezen a görgetésen a címkék 1600, a
+  modellek 670 képpontot mentek a jelükhöz képest, nyugvó nézetben is 110
+  képpontra álltak tőle (telefonon a „XIV. kerület”), és a kamera megállta
+  után még hazacsúsztak. Ami ezt adja (`jelElhelyez()`):
+  - **Nincs széttolás, nincs szár.** Az ütközéskerülő elhelyezés korábban
+    négy oldalon, növekvő távolságon keresett helyet, és a nagyítással
+    minden képkockán máshová került: előbb ugrált, emlékezettel és
+    csúszással (a régi `JEL_SIKLAS`) pedig folyton csúszkált. A rangsor
+    szerinti elhalványulás (a térképek feliratainak szabálya) a helyén
+    hagyja, ami látszik.
+  - **Rangsor**: település és csoport: amelyikben a mostani épület van, aztán
+    a több megnyitható, aztán a több épület; háznév: a mostani, a
+    megnyitható, a nagyobb. Rétegenként külön (település, csoport, háznév):
+    az áttűnés két rétege nem szorítja ki egymást.
+  - **Ki látszik** (rangsor szerint, a LEGKISEBB méretén mérve): amelyik egy
+    fontosabb, látszó mellé sem fér, vagy kilógna a szabad részből, az
+    `JEL_ATTUN` (180 ms) alatt elhalványul, és `data-halv`: nem koppintható,
+    nem tab-állomás. Megjelenni `JEL_HISZT`-tel (5 px) több hely kell, mint
+    ottmaradni, különben a határon képkockánként ki-be villogna. Egy szünet
+    utáni első képkocka is legfeljebb két képkockányit lép az áttűnésen
+    (különben egy csippentés közti szünet után 56%-ot ugrott).
+  - **A modell mérete** (`it.s`): a névleges (`jelModellSzel()`) és
+    `JEL_MOD_MIN` (32 px) közt akkora, amekkora a látszó szomszédok mellett
+    (`JEL_KOZ` 8 px levegővel), MINDEN másik jelet (pontot) szabadon hagyva
+    és a szabad részen belül elfér. Ez a kamera folytonos függvénye: a
+    nagyítással a modell egyenletesen nő vagy fogy, mint egy közeledő
+    tárgy. Egy szomszéd hatása az áttűnésével arányos (fel- vagy
+    eltűnésekor a 180 ms alatt jön vagy múlik), az épp eltűnő modell a
+    mostani méretén halványul el (a kép szélén különben egy képkockán
+    összeugrott). A méretet CSAK a modell téglalapja köti: a címke és a jel
+    helye nem függ tőle, ha az ütközik, azt a láthatóság dönti el — egy
+    korábbi változatban egy pont be- vagy kilépése a címke területére egy
+    képkockán 98 képpontot ugratott a modellen.
+  - **A rátét több téglalap**, nem egy befoglaló: a modell, a címke és a jel
+    körül 5 képpont (a jelére más ne üljön rá). Egy közös befoglaló a modell
+    melletti üres sarkot is foglaltnak vette, és telefonon a budapesti
+    nézetben négy kerületből egy maradt.
+  - **Telefonon** az ország 390 képpont, Budapest, Székesfehérvár és
+    Nagymaros jele 22–40 képpontra van egymástól: ott a Budapest modellje
+    látszik (32 px), a másik kettő egy fokkal beljebb tűnik fel. Egy
+    elrejtett hely pontja, amire egy fontosabb modell a legkisebb méretén is
+    ráül, vele együtt halványul el (`pontOp`).
+  - A gesztusok nem rajzolnak azonnal, csak képkockát kérnek (`jelKer()`):
+    egy képkockán a jelenet legfeljebb egyszer épül újra.
   - **A lépcsők határán az egész kép egy képkockán cserélődött.** Most a
     település → csoport határon a kettő áttűnik, a csoport → ház határon
-    pedig a csoport kis mása szétnyílik: a modell minden háza a modellbeli
-    helyéről (a modell kirajzolt eltolásával) a valódi helyére csúszik,
-    ugyanazzal a körvonallal (a két gyűrű ugyanaz az OSM-körvonal,
-    ugyanúgy fordítva), a modellben nem szereplő házak áttűnnek, a csoport
-    neve elhalványul, a házaké a második felében úszik be. A két varraton
-    a házak befoglalója képpontra egyezik. Egy odarepülés nem áll meg egy
+    pedig a csoport kis mása ÁTTŰNIK a valódi házakba: a házak a valódi
+    helyükön állnak, csak az átlátszóságuk nő, a csoport neve elhalványul,
+    a házaké a második felében úszik be. Egy korábbi változatban a kis mása
+    „szétnyílt” (a házai a modellbeli helyükről a valódira csúsztak) — élesben
+    az is indokolatlan mozgás volt, és a kép szélén kiesett csoport házai
+    egy képkockán 84 képpontot ugrottak. Egy odarepülés nem áll meg egy
     átmenet közepén (`epvCel()`: onnan kijjebb, a teljes lépcsőre —
     asztalon a Budapest-nézet 8 m/px-re esett); kézzel bárhol meg lehet
     állni.
@@ -162,13 +192,18 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
   megnyitható (azt keresi a hallgató a nevén), vagy ha kevesen vannak a
   képen (12-ig mindegyiké): a campus hét házát mind meg kell nevezni, ott
   épp az a kérdés, melyik melyik; Budapest 23 chipje viszont olvashatatlan.
+  A név a TETŐ KÖZEPÉN áll (fölötte a szomszédéval többször ütközött), és
+  ha két szomszédé egymásra esne, a kevésbé fontos elhalványul: telefonon a
+  campus nézetében az OD neve az OA-éra esik, egy fokkal beljebb kint van;
+  asztalon a campus mind a hét neve látszik.
+- **A címkék betűje hosszú alakban áll** (`font-weight`, `font-size`): a
+  `font:600 10.5px/1.3 inherit` rövidítés érvénytelen (az `inherit` nem
+  állhat benne), a böngésző az egészet eldobta, és a címkék a 14 képpontos
+  örökölt betűvel lettek másfélszer akkorák.
 - **Az egységes szorzónak külön, kisebb korlátja van** (`JEL_EGY_MAX` = 4):
   campus-közelben a szomszédos házak (OA, OC és OD egymás mellett állnak)
   négyszeresnél jobban nagyítva egyetlen tömbbé olvadnak, és épp azt nem
   lehet megkülönböztetni, ami ott a kérdés.
-- **A szár a címke dobozának legközelebbi SZÉLÉIG megy**, nem a közepéig:
-  a közepéig húzva átszelte a modellt, mintha vonalat húztunk volna a
-  házakra.
 - **A dőlés is a nagyításból jön** (`jelDol()`): 60 m/px fölött felülnézet (a
   ferde országtérkép értelmetlen), 4 alatt 52°, köztük logaritmikusan. Így a
   kamera magától „leszáll”, a hallgatónak nincs mit kapcsolgatnia.
@@ -192,19 +227,13 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
   ARÁNYT kell, nem azt, hogy „kevesebb, mint az élek száma”: az OSM-gyűrű
   záró pontja miatt egy él vágás nélkül is kimarad, és az utóbbi állítás
   vágás nélkül is igaz (mérve 0,15–0,75 vágással, ~0,98 anélkül).
-- **A címkék helyét a kirajzolt képen méri** (`jelCimkek()`: négy oldal,
-  növekvő távolságon, az első teljesen tiszta hely nyer), és a JEL a helyén
-  marad: a pont az SVG-ben van, a chip HTML-gomb, ami elmozdulhat; messzire
-  tolt chiphez szár köti őket össze. Egyszerű függőleges széttolás nem elég:
-  Nagymaros és Budapest az ország térképén 22 képpontra van egymástól, és a
-  széttolt chip 200 képpontra szállt el a saját pontjától. A címke a saját
-  jelét sem takarhatja (azon ülve nem látszik, hová mutat), és ha egyetlen
-  hely sem tiszta, a keretbe szorítva marad — egy kilógó címke rosszabb, mint
-  egy takaró. A keret a térkép SZABAD része (`JEL.sz`: asztalon a lebegő
-  panel, telefonon az alsó lap takarása levonva): a térkép az egész
-  térképdobozt kitölti, de a panel alá szorított címke nem látszana, és nem
-  lehetne megkoppintani. A kamera közepe is a szabad rész közepe (`JEL.ox`,
-  `JEL.oy`). A megnyitás, minden újrarajzolás és átméretezés után fut; a
+- **A keret a térkép SZABAD része** (`JEL.sz`: asztalon a lebegő panel,
+  telefonon az alsó lap és fönt a jelmagyarázat kártyája levonva): a
+  térkép az egész térképdobozt kitölti, de ami a panel vagy a kártya alá
+  kerülne, az nem látszana, és nem lehetne megkoppintani — ott a rátét
+  elhalványul (egy kilógó címke rosszabb, mint egy hiányzó). A kamera
+  közepe is a szabad rész közepe (`JEL.ox`, `JEL.oy`). A címke a saját
+  jelét takarhatja (a ház neve a tetője közepén áll), másét nem; a
   `tests/valaszto.js` hat képernyőméreten, négy nézetben nézi, és
   átméretezés után is.
 - **A húzás a kameráé, a koppintás a házé** — ugyanaz a szabály, mint a
@@ -401,12 +430,12 @@ a címke mondja meg. Amit tudni kell:
 - **Legfeljebb 5 ház** (`VAROS_MAX`), előbb a megnyithatók, aztán a nagyobb
   alapterületűek; **körvonal nélküli településnek nincs modellje**
   (Nagymaros): marad a sima jel, kitalált házakat nem rajzolunk.
-- **A modell ELMOZDULHAT a pontjától** (`jelCimkek()` első menete): Budapest
-  és Székesfehérvár jele az ország térképén 38 képpontra van egymástól, a
-  modellek 60–90 szélesek — egymásra ültek, és egy házkupacnak látszottak két
-  város helyett. A pont a helyén marad, a modell a mért elhelyezéssel (négy
-  oldal, növekvő távolság, 9 képpont köz) odébb kerül, és szár köti vissza.
-  **Másik település jelére nem ülhet rá** — a sajátjára igen, azon áll.
+- **A modell NEM mozdul el a pontjától**: a talpa a ponton áll, és ha nem
+  fér el, kisebb lesz vagy elhalványul (lásd „A nagyítás SIMA”). Egy
+  korábbi változat odébb tolta, szárral visszakötve: Budapest és
+  Székesfehérvár modellje az ország térképén egymásra ült volna, de a
+  széttolás a nagyítással folyton csúszkált. **Másik település jelére nem
+  ülhet rá** — a sajátjára igen, azon áll.
 - **A modelles település neve a házai ALATT áll** (`.jTel.alatt`), nem
   fölöttük: a név fölött a modell, alatta a név, egy egység — és a chip így
   nem takarja el a saját jelét.
@@ -710,7 +739,7 @@ hagytak egy hibás kódot.
 | `tests/meres.js` | a telefonos mérőlap (`meres.html`) végigfut a valódi appon, az OA-n akkor is, ha a készüléken más az alapértelmezett épület |
 | `tests/epuletek.js` | épületválasztó és **épületváltás**: mind a 39 épület bent van (településenként végigjárva, mindegyik pontosan egyszer), de csak az nyitható meg, aminek kész az adata; a Tervtár adatai a soron, az adatlapon a nem megnyithatónál nincs megnyitó és alapértelmezett gomb; az Esc csak a választót zárja, a kijelölés marad; más épület kódjára mutató link megnevezi az épületet, nem tűnik el csendben; a váltás mércéje **valódi épületeken mért aranyérték** (épületenként az elérhetetlen helyiségek, az útvonalak összhossza és a gráf élszáma a portától), a váltás utáni **tisztaság** (egyetlen tárolóban, a szintdobozokban sem marad régi bejegyzés), OD → KT → OD (a KT betöltésével); az OD IFC-ajtókkal: a két terem ajtaja a hálózatra nyílik, az OD00F03 az OD00F02-n át érhető el; ajtók nélkül (a teszt leveszi őket) a fő folyosó mellé, de leszakadt szilánkhoz kötött OD-helyiségek (OD00F02, OD35E04) elérhetők, a csak sarkával érintkező OD00F03 nem; minden többcellás kötés egy falnyira van, harmadik helyiség nélkül, és odáig a célszinten az épületen belül vezet az út (pontos geometriával mérve); a homlokzat előtti gyűrűn és ablakrésen át nincs útvonal (KH00F36, KH00F37, KH00F42); a bekötések száma mind a tíz épületben rögzített; a portáról egyik épületben sem mosdón át indul az út (TB), és a saját foltján belüli út (KHX1PK2 → KHX1P03) megmarad; offline vissza az OA-ra; az `epuletKesz()` egyenként mind a hét kötelező elemre és a portára, és hibás szerkezetre (sokszög nélküli helyiség, maszk nélküli szint, hibás lépcsőpont…); ha az építés mégis elbukik, a régi épület épül vissza (nem félig vált); az ablakos cellakeresés véletlen pontokon és minden helyiségen ugyanazt adja, mint a teljes bejárás (OA, OD) — az aranyértékek egy szűkebb ablakot nem vennének észre; a nem elérhető adat üzenete angolul is a kóddal; **nyilvántartás nélkül** (első indulás, letiltott kérés) a gomb el sem jelenik meg, és az app elindul |
 | `tests/valaszto.js` | a választó: **egy ablak** — a térkép az alaprajz helyén áll, ugyanakkorán, nyitott `<dialog>` nélkül (hat képernyőméreten); kifelé görgetve az alaprajz az illesztett méret 0,6-áig megy, ott a térkép veszi át, az átadás pillanatában a ház az alaprajz helyén (a közép az átló 4%-án, a méret ±10%-on belül), ugyanúgy elfordulva, felülnézetben; utána északra fordul, a lista a telephely házait mutatja, az alaprajz és a szintsín rejtve; egy megnyitható házra görgetve belép, a sorára kattintva a ház fölé repülve (az alaprajz állására fordulva) tűnik át; az Esc visszavisz (a panel azonnal, a kép áttűnve); minden címmel bíró épület helye a saját települése és az ország határán belül; Budapesten a csoportok jele a Duna jó oldalán (a III. kerületé Budán), a Duna a képen fut a nagyításhoz mért szélességgel, a III. kerület csoportja a hét óbudai épület; a címkék hat képernyőméreten (telefon, keskeny, fekvő, asztal, alacsony és kis asztali ablak), négy nézetben nem fedik egymást és más jelét, és a térkép szabad részén (a panel és az alsó lap nélkül) maradnak, átméretezés után sem; a biztonsági sávokkal (CDP-vel emulálva) a forrás a képen, a fejléc alatt, a lap és a kezdősáv fölött; a házikó felirata telefonon is látszik; az OSM-forrás (ODbL, hivatkozással) a felületen; **alapértelmezett épület**: beállítás, a házikó, induláskor megnyílik, a link, a totem (cím nélkül is) és a párosító mód elsőbbsége, kikapcsolás, hálózat nélkül az OA marad, letiltott tárolóval is fut; **a csendes betöltés közben** választott terem marad, az ugyanarra az épületre mutató link érvényesül, a választott másik épület nyílik meg, a nyitott választó nem csukódik be (és nem mutat „Betöltés…”-t), egy görgetés megállítja, a házikó nem tölt újra; **GPS**: az OD körvonalán belül, a faltól 9 m-re „itt vagy”, előtte a körvonaltól mért távolság, a már nyitott épületnél nincs megnyitás, az YA-nál az YB is, messziről km, letiltott engedélynél üzenet, a bezárt választónál késve jött hely eldobódik; `helyek.json` nélkül csak a lista; a fókusz (zárt választóban nincs tab-állomás, nyitva a Tab nem jut a rejtett alaprajzra, a szintsínre és a kereső panelére, zárva visszatér, a sorról nem ugrik a jelenet címkéjére, a GPS-eredményre megy, a házikó, a töltés és egy azóta rejtetté vált nyitógomb után sem esik a `<body>`-ra); angolul „1 building”; a felirat a térkép és az alsó lap fölött látszik, és újrarajzolás után is megvan; a térkép üres részére kattintva és rajta húzva nyitva marad, a fejléc gombja zárja; fekvő telefonon (844×340 és a 900 px-nél szélesebb 932×380) a GPS-eredmény után is elérhető a lista; ugyanazon a nézeten újrarajzolva a görgetés marad; az alapértelmezett doboz gombja „Betöltés…”-t mutat; a linkről indult betöltés alatt választott terem marad; egy soha be nem fejeződő letöltés 20 s után üzenetet ad; az elakadt linkes váltás újrapróbálva a link termét nyitja, a hibalap bezárása után már nem; a két épületet vegyítő link egyszer vált, a history-ba nem tesz közbülső bejegyzést, és a címben sem marad a másik épület kódja |
-| `tests/jelenet.js` | a folytonosan nagyítható jelenet és a három lépcsője: országos léptéken a települések kis mása (Budapest, Székesfehérvár — Nagymarosnak nincs körvonalas épülete, tehát modellje sem), a város fölött a kerületek modellje a valódi helyükön (egyetlen valódi ház sem, az a következő lépcső), a campus fölött a valódi házak mind megnevezve; a modellek jól láthatók (≥30 px), nem fedik egymást, nem lógnak ki és nem takarnak másik jelet, és a többházas campusé szélesebb az egyházasénál; a magasság a szintszámból jön (OD > OA > OC); a hátrafelé néző falak kimaradnak (ARÁNYRA mérve); a húzás a kamerát mozdítja és nem nyit épületet, a koppintás megnyitja (alaprajz nélkülinél az adatlapját: a VIII. kerület TA-ja, mert a címke szára nem kaphatja el a koppintást a jel elől); a +/− gomb (ugyanaz, mint az alaprajzon, telefonon is kint) simítva nagyít-kicsinyít és fokon marad, egy görgőkattanás több képkockára elosztva nagyít, a mutató alatti pontot tartva, a kézi nagyítás után nincs utólagos beakadás, és az országnál kijjebb nem lehet menni; **sima nagyítás** (élesben: „az épületek ide-oda ugrálnak”): az ország fölött az OA-ig folytonosan nagyítva a címkék és a modellek legfeljebb 1 px/ms-mal csúsznak (korábban egy képkockán 60–200 px-et ugrottak), és legfeljebb 8-szor ingáznak oda-vissza, a campus kis mása ugrás nélkül nyílik szét a valódi házakba (a két varraton a befoglaló 3 px-en belül); a címkék és a modellek telefonon, keskeny telefonon és asztalon sem fednek és nem lógnak ki a szabad részből, a doboz a képernyőn belül van; a jelenet csoportjára koppintva (FG) a lista szűkül és a kamera odarepül (a lista és a jelenet ugyanazzal a csoportosítással: `epvCsoportok(l,JELVET,CSOP_M)`), húzás után is működik a billentyűs Enter a címkén, sötét témában a kiválasztott címke kontrasztja ≥ 4,5 (`--accent-ink`) |
+| `tests/jelenet.js` | a folytonosan nagyítható jelenet és a három lépcsője: országos léptéken a települések kis mása (telefonon a Budapesté, egy fokkal beljebb a székesfehérvári is és mind a három név — Nagymarosnak nincs körvonalas épülete, tehát modellje sem), a város fölött a kerületek modellje a valódi helyükön (egyetlen valódi ház sem, az a következő lépcső), a campus fölött a valódi házak megnevezve (ami telefonon nem fér el, az egy fontosabb név mellől halványult el, nem odébb tolva; asztalon mind a hét kint van); a modellek jól láthatók (≥30 px), nem fedik egymást, nem lógnak ki és nem takarnak másik jelet, és a többházas campusé szélesebb az egyházasénál; a magasság a szintszámból jön (OD > OA > OC); a hátrafelé néző falak kimaradnak (ARÁNYRA mérve); a húzás a kamerát mozdítja és nem nyit épületet, a koppintás megnyitja (alaprajz nélkülinél az adatlapját: a VIII. kerület TA-ja, mert egy elhalványult címke nem kaphatja el a koppintást a jel elől); a +/− gomb (ugyanaz, mint az alaprajzon, telefonon is kint) simítva nagyít-kicsinyít és fokon marad, egy görgőkattanás több képkockára elosztva nagyít, a mutató alatti pontot tartva, a kézi nagyítás után nincs utólagos beakadás, és az országnál kijjebb nem lehet menni; **sima nagyítás, semmi nem mozdul a jelétől** (élesben: „az épületek ide-oda ugrálnak”, majd „még mindig vannak indokolatlan mozgások”): az ország fölött az OA-ig folytonosan nagyítva egyetlen címke sem mozdul el a jelének (a világból vetített) helyétől, a modell a saját pontján áll, szár nélkül, ami nem fér el, az áttűnik (képkockánként legfeljebb 0,3), a határon nem villog, és ha a kamera áll, semmi nem mozog; a campus kis mása áttűnik a valódi házakba: a házak a valódi helyükön állnak, a modell egyenletesen halványul, a két varraton nincs ugrás; a címkék és a modellek telefonon, keskeny telefonon és asztalon sem fednek és nem lógnak ki a szabad részből, a doboz a képernyőn belül van; a jelenet csoportjára koppintva (FG) a lista szűkül és a kamera odarepül (a lista és a jelenet ugyanazzal a csoportosítással: `epvCsoportok(l,JELVET,CSOP_M)`), húzás után is működik a billentyűs Enter a címkén, sötét témában a kiválasztott címke kontrasztja ≥ 4,5 (`--accent-ink`) |
 | `tests/masepulet.js` | más épületben nincs OA-ra szabott dolog: a foglalható termek (az OA órarendje) nincs kint, a Büfé gomb csak ahol van büfé (OA, FK; az OD-ben nincs); a szintnév és az emeletszám az épület saját szintjeiből (KT I. és IV. emelet, KH tetőtér, OD V. emelet, egy félszint és egy „Pince”, angolul is), a név az elsődleges (a KD-alak félemelete a földszint fölött, a kötőjel nélküli „Pince 2”), de ahol a név és a kód ellentmond (KD, TA) vagy két földszint jönne ki (BA), az épület nem nyílik meg; a 3D-s szintfelirat és a felolvasói név angolul (OA, KT); a liftes megjegyzés a lift nélküli szöveg; a nemre nem jelölt WC nem „Női” és „Férfi” mosdó, hanem semleges sor; a mosdónevek írásmódjai, a kategória nélküli OC-mosdók, a személyzeti WC kizárása, a mosdó-előtér mögötti WC (OC I. emelet) számít; a KH és a KT akadálymentes mosdója ott van; vissza az OA-ra minden OA-s dolog visszajön |
 | `tests/csomag.js` | a Pages-re publikált csomag (`tools/pages-csomag.js`): csak engedélylistás fájl, belső anyag és fejlesztői fájl nincs benne, minden, amire a lapok és a manifest hivatkoznak, benne van; a célkönyvtár nem lehet a repó, a szülője, egy forráskönyvtár, sem egy csomagnevű, de idegen tartalmú könyvtár (a repó-szabály külön is mérve); és az app ebből a csomagból minden épületen végigváltva, a service workerrel együtt egyetlen sikertelen kérés nélkül fut |
 

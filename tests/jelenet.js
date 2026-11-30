@@ -20,7 +20,10 @@
      teremnél: egy elhúzott ujj vége ne nyisson meg véletlenül egy épületet);
    - a címkék a kirajzolt képen mérve nem fedik egymást, más jelét, és nem
      lógnak ki a keretből (a térkép SZABAD részéből: a panel és az alsó lap
-     takarását levonva — a térkép az egész térképdobozt kitölti). */
+     takarását levonva — a térkép az egész térképdobozt kitölti);
+   - és ehhez SEMMI nem csúszik el a jelétől: ami nem fér el, az elhalványul,
+     a modell pedig akkora, amekkora elfér (élesben: „még mindig vannak
+     indokolatlan mozgások”). */
 const { run, open, PHONE, DESKTOP, ROOT } = require("./lib");
 const fs = require("fs"), path = require("path");
 
@@ -41,11 +44,15 @@ const allapot = pg => pg.evaluate(() => ({
   tel: [...document.querySelectorAll(".jTel:not(.csop)")].map(b => b.dataset.epv).sort(),
   csop: [...document.querySelectorAll(".jTel.csop")].map(b => b.textContent.trim()).sort(),
   // a modell házai NEM a világ házai: a modell a jel helyén álló kis más
+  telLat: [...document.querySelectorAll(".jTel:not(.csop):not([data-halv])")].map(b => b.dataset.epv).sort(),
   tomeg: [...document.querySelectorAll(".epvjel3d > svg > g.jHaz")].map(g => g.dataset.epv.slice(3)).sort(),
   pont: [...document.querySelectorAll("circle.jHaz.pont")].map(g => g.dataset.epv.slice(3)).sort(),
-  modell: [...document.querySelectorAll("g.jVar")].map(g => g.dataset.epv.replace(/^[a-z]+:/, "")).sort(),
+  // a látszó modellek (ami nem fér el, az elhalványult: nincs kirajzolva)
+  modell: [...document.querySelectorAll("g.jVar")].filter(g => +g.parentElement.getAttribute("opacity") >= 0.5)
+    .map(g => g.dataset.epv.replace(/^[a-z]+:/, "")).sort(),
   modellHaz: [...document.querySelectorAll("g.jVar g.jHaz")].length,
-  nev: [...document.querySelectorAll(".jNev")].map(b => b.textContent.trim()).sort(),
+  nev: [...document.querySelectorAll(".jNev:not([data-halv])")].map(b => b.textContent.trim()).sort(),
+  nevMind: [...document.querySelectorAll(".jNev")].map(b => b.textContent.trim()).sort(),
 }));
 
 /* Odáig, hogy az óbudai (III. kerületi) csoport látszik: ez a legnagyobb
@@ -74,17 +81,27 @@ run("jelenet", async ({ t, browser, base }) => {
   t("és se csoport, se a világban álló ház, se házról szóló név", !o.csop.length && !o.tomeg.length && !o.pont.length && !o.nev.length,
     JSON.stringify(o));
   /* A városok kis 3D-s mása: ott áll a saját pontjukon. Nagymarosnak nincs
-     körvonalas épülete, tehát modellje sem — kitalált házat nem rajzolunk. */
-  t.eq("a körvonalas épülettel bíró településnek 3D-s modellje van", o.modell, ["Budapest", "Székesfehérvár"]);
+     körvonalas épülete, tehát modellje sem — kitalált házat nem rajzolunk.
+     Telefonon az egész ország 390 képpont: Budapest, Székesfehérvár és
+     Nagymaros jele 22–40 képpontra van egymástól, és a modell meg a név
+     odébb tolás nélkül nem fér el mindháromnak. Ilyenkor a fontosabb
+     (Budapest) marad, a többi elhalványul, és egy fokkal beljebb ugyanott
+     tűnik fel — korábban széttolva, szárral álltak, és nagyítás közben
+     folyton csúszkáltak. */
+  t("telefonon az ország fölött a fontosabb település (Budapest) modellje látszik, a többié elfér vagy elhalványul",
+    o.modell.includes("Budapest") && o.modell.every(n => ["Budapest", "Székesfehérvár"].includes(n)), JSON.stringify(o.modell));
   t("a modellben legfeljebb 5-5 ház áll (ennél több ekkora jelben pacni)",
     o.modellHaz > 3 && o.modellHaz <= 10, String(o.modellHaz));
-  const modellek = await p.evaluate(SZ => {
+  const modellHiba = () => p.evaluate(SZ => {
     const Z = eval(SZ), H = Z.H;
-    const r = [...document.querySelectorAll("g.jVar")].map(g => {
+    // csak a látszók: az elhalványult modell nincs is kirajzolva, a halvány pont alatta úgysem látszik
+    const gk = [...document.querySelectorAll("g.jVar")].filter(g => +g.parentElement.getAttribute("opacity") >= 0.5);
+    const r = gk.map(g => {
       const b = g.getBoundingClientRect();
       return { n: g.dataset.epv.replace(/^[a-z]+:/, ""), l: b.left - H.left, t: b.top - H.top, w: b.width, h: b.height };
     });
-    const jel = [...document.querySelectorAll("circle.jPont")].map(c => [+c.getAttribute("cx"), +c.getAttribute("cy")]);
+    const jel = [...document.querySelectorAll("circle.jPont")].filter(c => +c.getAttribute("opacity") >= 0.5)
+      .map(c => [+c.getAttribute("cx"), +c.getAttribute("cy")]);
     const sajatJel = g => +g.dataset.x;
     const baj = [];
     for (const a of r) {
@@ -94,7 +111,7 @@ run("jelenet", async ({ t, browser, base }) => {
         baj.push(a.n + " × " + b.n + " modellje fedi egymást");
     }
     // egy modell nem ülhet rá MÁSIK település jelére (a sajátján áll)
-    [...document.querySelectorAll("g.jVar")].forEach((g, i) => {
+    gk.forEach((g, i) => {
       const a = r[i];
       for (const [x, y] of jel) {
         if (Math.abs(x - sajatJel(g)) < 2) continue;         // a saját jele
@@ -103,8 +120,17 @@ run("jelenet", async ({ t, browser, base }) => {
     });
     return baj;
   }, SZABAD);
+  const modellek = await modellHiba();
   t("a modellek jól láthatók: nem fedik egymást, nem lógnak ki, és nem takarnak másik jelet",
     !modellek.length, modellek.join("; "));
+  /* Egy fokkal beljebb már mind a három elfér: a két modell és a három név. */
+  await p.evaluate(() => { JEL.fly = null; JEL.k *= 2; jelFrissit(); }); await nyugodt(p); await p.waitForTimeout(100);
+  const o2 = await allapot(p);
+  t.eq("egy fokkal beljebb mind a két modell látszik", o2.modell, ["Budapest", "Székesfehérvár"]);
+  t.eq("és mind a három település neve", o2.telLat, ["tel:Budapest", "tel:Nagymaros", "tel:Székesfehérvár"]);
+  const modellek2 = await modellHiba();
+  t("és ott sem fedik egymást, nem lógnak ki, és nem takarnak másik jelet", !modellek2.length, modellek2.join("; "));
+  await p.evaluate(() => { JEL.k /= 2; jelFrissit(); }); await nyugodt(p);
   t("az ország fölött a kép felülnézet (a ferde országtérkép értelmetlen)", o.dol === 0, String(o.dol));
 
   await p.click('#epvScene .jTel[data-epv="tel:Budapest"]'); await nyugodt(p); await p.waitForTimeout(150);
@@ -142,7 +168,20 @@ run("jelenet", async ({ t, browser, base }) => {
   const konturos = obudai.filter(k => hely.epuletek[k] && hely.epuletek[k].kontur);
   t.eq("a csoport minden épülete kint van", [...c.tomeg, ...c.pont].sort(), obudai.slice().sort());
   t.eq("tömegként csak a körvonalasak — a többi lapos jel, nem kitalált ház", c.tomeg, konturos.slice().sort());
-  t("és a nevük is kint van", c.nev.length === obudai.length, c.nev.join(","));
+  /* A ház neve a tetője közepén áll, és nem tolódik odébb: ha két szomszéd
+     neve egymásra esne, a kevésbé fontos elhalványul (és egy fokkal beljebb
+     ugyanott tűnik fel). Telefonon a campus nézetében az OD neve az OA-éra
+     esik; asztalon mind kint van (lent). */
+  const nevek = await p.evaluate(SZ => { const Z = eval(SZ);
+    const L = [...document.querySelectorAll(".jNev")].map(b => ({ n: b.textContent.trim(), r: b.getBoundingClientRect(), h: !!b.dataset.halv }));
+    const fed = (a, b) => a.left < b.right + 3 && b.left < a.right + 3 && a.top < b.bottom + 3 && b.top < a.bottom + 3;
+    const kint = r => r.left >= Z.left && r.right <= Z.right && r.top >= Z.top && r.bottom <= Z.bottom;
+    return { lat: L.filter(x => !x.h).map(x => x.n),
+             rejt: L.filter(x => x.h && kint(x.r)).map(x => ({ n: x.n, mert: L.filter(y => !y.h && fed(x.r, y.r)).map(y => y.n) })) };
+  }, SZABAD);
+  t("és a nevük is kint van — ami a képen nem fér el, az egy fontosabb név mellől halványult el, nem odébb tolva",
+    obudai.every(k => c.nevMind.includes(k)) && nevek.lat.includes("OA") && nevek.lat.length >= 5 && nevek.rejt.every(x => x.mert.length),
+    JSON.stringify(nevek));
   t("a kamera teljesen megdőlt", c.dol === 52, String(c.dol));
 
   const magas = await p.evaluate(() => {
@@ -172,7 +211,7 @@ run("jelenet", async ({ t, browser, base }) => {
     for (const a of ps) {
       if (a.s.left < R.left - 1 || a.s.right > R.right + 1 || a.s.top < R.top - 1 || a.s.bottom > R.bottom + 1) h.push(a.n + " kilóg");
       for (const b of ps) {
-        if (b.p.x > a.s.left - 5 && b.p.x < a.s.right + 5 && b.p.y > a.s.top - 5 && b.p.y < a.s.bottom + 5) h.push(a.n + " takarja " + b.n + " jelét");
+        if (a !== b && b.p.x > a.s.left - 5 && b.p.x < a.s.right + 5 && b.p.y > a.s.top - 5 && b.p.y < a.s.bottom + 5) h.push(a.n + " takarja " + b.n + " jelét");
         if (a !== b && a.n < b.n && fed(a.s, b.s)) h.push(a.n + " × " + b.n);
       }
     }
@@ -297,6 +336,10 @@ run("jelenet", async ({ t, browser, base }) => {
     await csoportra(p4);
     const h = await cimkeHiba(p4);
     t(`${nev}: a címkék nem fedik egymást és nem lógnak ki`, !h.length, h.join("; "));
+    if (nev.startsWith("asztal")) {
+      const a4 = await allapot(p4);
+      t.eq("asztalon a campus minden házának neve látszik", a4.nev.filter(n => obudai.includes(n)), obudai.slice().sort());
+    }
     const bent = await p4.evaluate(() => { const r = document.querySelector(".epvjel3d").getBoundingClientRect();
       return r.height > 200 && r.bottom <= innerHeight + 1; });
     t(`${nev}: a jelenet doboza a képernyőn belül van`, bent);
@@ -340,12 +383,15 @@ run("jelenet", async ({ t, browser, base }) => {
   t("sötét témában a kiválasztott ház címkéjének kontrasztja legalább 4,5", kontr >= 4.5, String(kontr));
   await p5.close(); await c5.close();
 
-  /* ---- sima nagyítás: semmi nem ugrik ----
-     Élesben: „ahogy nagyítok bele egyre jobban, az épületek ide-oda
-     ugrálnak”. Mérve két oka volt: (1) a címkék és a modellek ütközéskerülő
-     helyét minden képkocka elölről választotta, és két egyformán jó hely
-     közt 60–200 képpontot ugráltak; (2) a lépcsők határán (település →
-     campus → ház) az egész kép egy képkockán cserélődött. */
+  /* ---- sima nagyítás: semmi nem mozdul a jelétől ----
+     Élesben előbb: „ahogy nagyítok bele egyre jobban, az épületek ide-oda
+     ugrálnak”, a simítás után pedig: „még mindig vannak indokolatlan
+     mozgások”. Mérve: az ütközéskerülő elhelyezés minden képkockán odébb
+     tolta a címkéket és a modelleket (simítva csúszkáltak, a kamera megállta
+     után is), a campus kis mása szétnyílva a házait csúsztatta a térképen,
+     és a kép szélén a csoportok egy képkockán tűntek el. Most egy rátét a
+     jeléhez kötve áll; ami nem fér el, az elhalványul; a modell mérete a
+     kamera folytonos függvénye. */
   const c6 = await browser.newContext(PHONE);
   const p6 = await open(c6, base, { settle: 400 });
   await p6.waitForFunction(() => EPULETEK && HELYEK, null, { timeout: 10000 });
@@ -354,57 +400,121 @@ run("jelenet", async ({ t, browser, base }) => {
     JEL.fly = null; JEL.lazit = null;
     const tv = epvTerv("OA"), W = JEL.W / 2 + JEL.ox, H = JEL.H / 2 + JEL.oy;
     JEL.cx = tv.w[0]; JEL.cy = tv.w[1]; JEL.k = JEL.kMin * 1.2; jelFrissit();
-    // csak az előző képkockán is kint lévőt hasonlítjuk: ami most jelent meg, az a helyén jelenik meg
-    let elozo = new Map(), max = 0, hol = "";
-    const tort = new Map(); let inga = 0;
-    while (JEL.k < 3) {
-      jelNagyit(1.04, W, H);
-      await new Promise(r => requestAnimationFrame(r));
-      // a sebesség (px/ms) a két rajzolás közti időre: a tesztgép képkockaideje ingadozik
-      const most = new Map();
-      for (const [k, e] of JEL.hely) {
-        const o = elozo.get(k);
-        if (o && e.t > o[2]) { const v = Math.hypot(e.x - o[0], e.y - o[1]) / (e.t - o[2]);
-          if (v > max) { max = v; hol = k + " @ " + (1 / JEL.k).toFixed(1) + " m/px"; } }
-        most.set(k, [e.x, e.y, e.t]);
-        // a célhely oda-vissza ingázása (A → B → A), 4 képpontos rácsra kerekítve
-        const c = Math.round(e.tx / 4) + "," + Math.round(e.ty / 4), h = tort.get(k) || [];
-        if (h[h.length - 1] !== c) { if (h.length >= 2 && h[h.length - 2] === c) inga++; h.push(c); tort.set(k, h); }
+    const host = jelHost(), kocka = () => new Promise(r => requestAnimationFrame(r));
+    /* Képkockánként: minden címke és modell helye a SAJÁT JELÉNEK vetített
+       helyéhez képest (a világból számolva, nem a címke saját stílusából —
+       az is csúszhatna) — ennek nem szabad változnia —, az átlátszóság, és
+       hogy van-e szár (az odébb tolt rátétet kötötte vissza). */
+    const horgony = new Map(), tl = new Map();
+    for (const e of Object.values(EPULETEK.epuletek)) { const n = epvTel(e); if (!n || !epvHely(e)) continue;
+      if (!tl.has(n)) tl.set(n, []); tl.get(n).push(e); }
+    for (const [n, l] of tl) { const hs = l.map(epvHely);
+      horgony.set("tel:" + n, hs.reduce((a, h) => { const q = JELVET.p(h.lon, h.lat); return [a[0] + q[0] / hs.length, a[1] + q[1] / hs.length]; }, [0, 0]));
+      for (const c of epvCsoportok(l, JELVET, CSOP_M)) horgony.set("csop:" + c.kulcs, [c.x, c.y]); }
+    const vetit = (kulcs, nev) => { const kam = jelKam(), w = horgony.get(kulcs);
+      if (w) return kam.p(w[0], w[1], 0);
+      const e = EPULETEK.epuletek[kulcs.slice(3)], h = e && (jelHaz(e) || jelPont(e)); if (!h) return null;
+      const g = Math.max(1, Math.min(JEL_EGY_MAX, JEL_CEL_PX / (JEL_TIPIKUS * kam.k)));
+      return kam.p(h.kp[0], h.kp[1], nev && !h.pont ? h.magas * g : 0); };
+    const kep = () => { const hr = host.getBoundingClientRect(), m = new Map();
+      for (const b of host.querySelectorAll(".jTel,.jNev")) { const r = b.getBoundingClientRect(), v = vetit(b.dataset.epv, b.classList.contains("jNev"));
+        if (!v) continue;
+        m.set(b.dataset.epv + "|" + b.className.replace(/ ?(most|van)/g, ""), { x: r.left + r.width / 2 - hr.left - v[0],
+          y: r.top - hr.top - v[1], op: +(b.style.opacity || 1), lat: !b.dataset.halv }); }
+      let tolt = 0;
+      for (const g of host.querySelectorAll("g.jVar")) { const tr = /translate\(([-\d.]+)/.exec(g.getAttribute("transform")), v = vetit(g.dataset.epv);
+        if (Math.abs(+tr[1] - v[0]) > 0.11) tolt++; }
+      return { m, tolt, szar: host.querySelectorAll("line").length };
+    };
+    let elozo = kep(), csusz = 0, hol = "", tolt = 0, szar = 0, ugras = 0, ugrHol = "", ki = 0;
+    const allas = new Map();
+    const lep = most => {
+      tolt = Math.max(tolt, most.tolt); szar = Math.max(szar, most.szar);
+      for (const [k, e] of most.m) { const o = elozo.m.get(k);
+        if (o) { const d = Math.hypot(e.x - o.x, e.y - o.y); if (d > csusz) { csusz = d; hol = k + " @ " + (1 / JEL.k).toFixed(1) + " m/px"; }
+          const dop = Math.abs(e.op - o.op); if (dop > ugras) { ugras = dop; ugrHol = k + " @ " + (1 / JEL.k).toFixed(1); } }
+        else if (e.op > ugras) { ugras = e.op; ugrHol = k + " (új) @ " + (1 / JEL.k).toFixed(1); }
+        // ki-be villogás: látszó → rejtett → látszó (vagy fordítva) öt képkockán belül
+        const h = allas.get(k) || []; if (!h.length || h[h.length - 1][0] !== e.lat) { h.push([e.lat, JEL.kepkocka]);
+          if (h.length >= 3 && h[h.length - 1][1] - h[h.length - 3][1] <= 5) ki++; allas.set(k, h); }
       }
       elozo = most;
+    };
+    /* A rátétek döntése (a jelElhelyez célja: látszik-e), nem az áttűnés
+       állása — az időben követi a döntést. */
+    const cel = () => new Map([...JEL.hely].map(([k, st]) => [k, st.cel]));
+    const valt = [];             // ahol egy rátét láthatósága átbillent: ott a határ
+    while (JEL.k < 3) { const k0 = JEL.k, c0 = cel(); jelNagyit(1.04, W, H); await kocka(); const most = kep(), c1 = cel();
+      for (const [k, v] of c1) if (c0.has(k) && c0.get(k) !== v) { valt.push([k0, k]); break; }
+      lep(most); }
+    /* Remegő ujj a határon: előbb lépésenként (0,05%) a pontos váltópontig,
+       ott ±0,3% nagyítás képkockánként oda-vissza (a mozdulat végén az ujj
+       nem áll mozdulatlanul). Hiszterézis nélkül a határon álló rátét minden
+       képkockán ki-be billent. */
+    let remeg = 0, pontos = 0;
+    for (const [k0, kulcs] of valt.filter((v, i) => !i || v[0] / valt[i - 1][0] > 1.1).slice(0, 12)) {
+      JEL.k = k0; jelFrissit(); const a = JEL.hely.get(kulcs) && JEL.hely.get(kulcs).cel;
+      let kt = 0;
+      for (let k = k0; k < k0 * 1.05; k *= 1.0005) { JEL.k = k; jelFrissit(); const st = JEL.hely.get(kulcs); if (st && st.cel !== a) { kt = k; break; } }
+      if (!kt) continue; pontos++;
+      let elozoCel = JEL.hely.get(kulcs).cel;
+      for (let i = 0; i < 24; i++) { JEL.k = kt * (i % 2 ? 1 / 1.003 : 1.003); jelFrissit(); await kocka();
+        const st = JEL.hely.get(kulcs); if (st && st.cel !== elozoCel) { remeg++; elozoCel = st.cel; } }
     }
-    return { max: +max.toFixed(2), hol, inga };
+    JEL.k = 3; jelFrissit(); for (let i = 0; i < 12; i++) await kocka();
+    // a kamera megáll: utána semmi nem mozdulhat (csak egy épp futó áttűnés fejeződik be)
+    let allo = 0; const alap = kep();
+    for (let i = 0; i < 20; i++) { await kocka(); const most = kep();
+      for (const [k, e] of most.m) { const o = alap.m.get(k); if (o) allo = Math.max(allo, Math.hypot(e.x - o.x, e.y - o.y)); } }
+    return { csusz: +csusz.toFixed(2), hol, tolt, szar, ugras: +ugras.toFixed(2), ugrHol, ki, allo: +allo.toFixed(2), hatar: pontos, remeg };
   });
-  t("folytonos nagyítás közben a címkék és a modellek a jelükhöz képest csúsznak, nem ugranak (legfeljebb 1 px/ms; korábban egy képkockán 60–200 képpont)",
-    sima.max <= 1, JSON.stringify(sima));
-  /* És nem ingáznak két hely közt: a hely emlékszik az előző képkockára
-     (mérve 2–3 visszatérés a teljes nagyításon; minden képkockán elölről
-     választva 25–32). */
-  t("a címkék és a modellek nem ingáznak két hely közt (legfeljebb 8 oda-vissza a teljes nagyításon)", sima.inga <= 8, JSON.stringify(sima));
-  /* A campus kis mása szétnyílik a valódi házakba: a két varraton (ahol a
-     modell átadja a rajzot a szétnyíló házaknak, és ahol azok beállnak) a
-     házak befoglalója nem ugrik. */
-  const varrat = await p6.evaluate(async () => {
+  t("folytonos nagyítás közben egyetlen címke sem mozdul el a saját jelétől (korábban egy képkockán 60–200 képpont, simítva folyamatos csúszás)",
+    sima.csusz <= 0.5, JSON.stringify(sima));
+  t("és a modell sem: a saját pontján áll, szár nélkül (korábban odébb tolva, szárral visszakötve)", !sima.tolt && !sima.szar, JSON.stringify(sima));
+  t("ami nem fér el, az áttűnik, nem pattan ki-be (képkockánként legfeljebb 0,3 átlátszóság)", sima.ugras <= 0.3, JSON.stringify(sima));
+  t("és a határon sem villog (látszó → rejtett → látszó öt képkockán belül legfeljebb kétszer)", sima.ki <= 2, JSON.stringify(sima));
+  /* Megjelenni több hely kell, mint ottmaradni (JEL_HISZT): a határon
+     remegő ujj alatt semmi nem billen ki-be. */
+  t("a láthatóság határán remegő ujj alatt sem villog semmi (a pontos váltóponton ±0,3% nagyítás oda-vissza)",
+    sima.hatar > 3 && sima.remeg <= 2, JSON.stringify(sima));
+  t("ha a kamera áll, semmi nem mozog (korábban a címkék a megállás után még hazacsúsztak)", sima.allo <= 0.1, JSON.stringify(sima));
+  /* A campus kis mása a valódi házakba ÁTTŰNIK: a házak a valódi helyükön
+     állnak, és csak az átlátszóságuk nő, a modell a saját pontján halványul
+     el. Egy korábbi változatban szétnyílt (a házai a modellbeli helyükről a
+     valódira csúsztak) — élesben az is indokolatlan mozgás volt. */
+  let atun = await p6.evaluate(async () => {
     JEL.fly = null; JEL.lazit = null; JEL.gorgo = null;
     const tv = epvTerv("OA"); JEL.cx = tv.w[0]; JEL.cy = tv.w[1];
-    const kocka = () => new Promise(r => requestAnimationFrame(r));
-    const bb = sel => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
-      for (const e of jelHost().querySelectorAll(sel)) { const r = e.getBoundingClientRect(); if (!r.width) continue;
-        a = Math.min(a, r.left); b = Math.min(b, r.top); c = Math.max(c, r.right); d = Math.max(d, r.bottom); }
-      return [a, b, c, d]; };
-    const hazak = ["OA", "OB", "OC", "OD", "OM", "KB", "KD"].map(k => `svg > g.jHaz[data-epv="ep:${k}"]`).join(",");
-    const all = async m => { JEL.k = 1 / m; for (let i = 0; i < 30; i++) { jelFrissit(); await kocka(); } };
-    await all(JEL_MORPH0 * 1.003); const a0 = bb('g.jVar[data-epv="csop:KB"] g.jHaz');
-    await all(JEL_MORPH0 * 0.997); const a1 = bb(hazak);
-    const kozben = [];
-    for (const m of [9, 8, 7, 6]) { await all(m); kozben.push(bb(hazak)); }
-    await all(JEL_MORPH1 * 1.003); const b0 = bb(hazak);
-    await all(JEL_MORPH1 * 0.997); const b1 = bb(hazak);
-    const el = (x, y) => Math.max(...x.map((v, i) => Math.abs(v - y[i])));
-    return { kezdet: +el(a0, a1).toFixed(1), veg: +el(b0, b1).toFixed(1), kozben: kozben.map(x => x.map(Math.round)) };
+    const kocka = () => new Promise(r => requestAnimationFrame(r)), host = jelHost();
+    const all = async m => { JEL.k = 1 / m; for (let i = 0; i < 14; i++) { jelFrissit(); await kocka(); } };
+    const allapot = () => { const hr = host.getBoundingClientRect(), kam = jelKam(), o = {};
+      for (const k of ["OA", "OC", "OD", "KB"]) { const g = host.querySelector(`svg > g.jHaz[data-epv="ep:${k}"]`); if (!g) continue;
+        const r = g.getBoundingClientRect(), h = jelHaz(EPULETEK.epuletek[k]), [x] = kam.p(h.kp[0], h.kp[1], 0);
+        o[k] = { dx: +(r.left + r.width / 2 - hr.left - x).toFixed(1), op: +(g.getAttribute("opacity") || 1) }; }
+      const m = host.querySelector('g.jVar[data-epv="csop:KB"]');
+      o.modell = m ? +m.parentElement.getAttribute("opacity") : 0;
+      return o; };
+    const sor = [];
+    for (const m of [JEL_MORPH0 * 1.003, JEL_MORPH0 * 0.997, 9, 8, 7, 6, JEL_MORPH1 * 1.003, JEL_MORPH1 * 0.997]) { await all(m); sor.push({ m: +m.toFixed(2), ...allapot() }); }
+    // sűrűn is: a 10 → 5 m/px sávban 60 lépésben, lépésenként a legnagyobb átlátszóság-változás
+    let lepes = 0;
+    JEL.k = 1 / (JEL_MORPH0 * 1.01); jelFrissit(); let elo = allapot();
+    for (let i = 0; i <= 62; i++) { JEL.k = 1 / (JEL_MORPH0 * 1.01 * Math.pow(JEL_MORPH1 / JEL_MORPH0 / 1.02, i / 62)); jelFrissit();
+      const most = allapot();
+      for (const k of ["OA", "OC", "OD", "KB"]) lepes = Math.max(lepes, Math.abs((most[k] ? most[k].op : 0) - (elo[k] ? elo[k].op : 0)));
+      lepes = Math.max(lepes, Math.abs(most.modell - elo.modell)); elo = most; }
+    return { sor, lepes: +lepes.toFixed(3) };
   });
-  t("a campus kis mása ugrás nélkül nyílik szét a valódi házakba (a két varraton a házak befoglalója 3 képponton belül)",
-    varrat.kezdet <= 3 && varrat.veg <= 3, JSON.stringify(varrat));
+  const atunLepes = atun.lepes; atun = atun.sor;
+  const hazak = atun.flatMap(x => ["OA", "OC", "OD", "KB"].filter(k => x[k]).map(k => x[k]));
+  t("a campus kis mása áttűnik a valódi házakba: a házak a valódi helyükön állnak (vízszintesen 1 képponton belül a vetített helyükön)",
+    hazak.length > 10 && hazak.every(h => Math.abs(h.dx) <= 1), JSON.stringify(atun));
+  const mono = (f) => atun.every((x, i) => !i || f(atun[i - 1], x));
+  t("és nem ugrik: a modell egyenletesen halványul, a házak egyenletesen jelennek meg, a két varraton 0,05-nél kisebb lépéssel",
+    mono((a, b) => b.modell <= a.modell + 1e-6 && (b.OA ? b.OA.op : 0) >= (a.OA ? a.OA.op : 0) - 1e-6)
+      && (atun[1].OA ? atun[1].OA.op : 0) < 0.05 && atun[0].modell - atun[1].modell < 0.05
+      && atun[6].modell < 0.05 && (atun[7].OA.op - atun[6].OA.op) < 0.05 && atunLepes <= 0.06,
+    JSON.stringify({ atunLepes, atun }));
   t("nincs JS hiba a sima nagyításban", !p6.jsErrors.length, p6.jsErrors.join(" | "));
   await p6.close(); await c6.close();
 });

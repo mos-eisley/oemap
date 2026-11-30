@@ -231,7 +231,7 @@ run("térképes választó", async ({ t, ctx, browser, base }) => {
     for (const a of ps) {
       if (a.s.left < R.left - 1 || a.s.right > R.right + 1 || a.s.top < R.top - 1 || a.s.bottom > R.bottom + 1) h.push(a.n + " kilóg");
       for (const b of ps) {
-        if (b.p.x > a.s.left - 5 && b.p.x < a.s.right + 5 && b.p.y > a.s.top - 5 && b.p.y < a.s.bottom + 5) h.push(a.n + " takarja: " + b.n + " jelét");
+        if (a !== b && b.p.x > a.s.left - 5 && b.p.x < a.s.right + 5 && b.p.y > a.s.top - 5 && b.p.y < a.s.bottom + 5) h.push(a.n + " takarja: " + b.n + " jelét");
         if (a !== b && a.n < b.n && fed(a.s, b.s)) h.push(a.n + " × " + b.n);
       }
     }
