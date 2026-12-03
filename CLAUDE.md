@@ -75,7 +75,7 @@ nincsenek a térképre tett kártyák. A hallgató húzza, csippenti, görgeti (
 lép. Mellette mindig ott a lista is, ugyanazokkal a célokkal; a listából
 választva a kamera ODAREPÜL, a jelenetből választva a lista szűkül — a kettő
 ugyanazt az állapotot mutatja, csak más úton. A helyek a `data/helyek.json`-ból
-jönnek (28 KB, `tools/helyek.py`): az OSM épületkörvonalai és címpontjai
+jönnek (79 KB, `tools/helyek.py`, a vaktérkép rétegei a `tools/vakterkep.py`-ból): az OSM épületkörvonalai és címpontjai
 (Nominatim), a közös telken álló épületeknél a helyszínrajzokból számolt
 eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni kell:
 - **A térkép OSM-adat, tehát kötelező a forrásmegjelölés**, a licenccel:
@@ -331,7 +331,20 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
     Earth-ben nincs) Székesfehérvár képén az egyetlen tájékozódási pont.
   - **Budapest fölött a kerülethatárok** (`bp.keruletek`, OSM, szaggatva)
     300 és 80 m/képpont közt úsznak be (`JEL_KER_MPP`): 300-on a város
-    egésze száz képpont, ott még csak gubanc lenne.
+    egésze száz képpont, ott még csak gubanc lenne. **Teljes részletességgel
+    kérjük, és az egyesítés UTÁN egyszerűsítünk**: a Nominatim kerületenként
+    külön egyszerűsít, és két szomszéd közös határa két, kicsit eltérő
+    vonalként jött le (a rajzolt hossz a vártnak 1,47-szerese lett, a
+    térképen dupla vonal). Az OSM-ben a szomszédok ugyanazokat a
+    határvonalakat használják, teljes részletességgel a közös határ pontra
+    egyezik. Most 73 vonal, 405 pont; az eszköz elbukik, ha a 30 m-es
+    sávval mért átfedés 1,05 fölé megy (mérve 1,01). A XVII. kerületre a
+    kereső csak információs táblát adott: nem hiányzik, a szomszédaival
+    közös határai a X., a XVI. és a XVIII. körvonalából kijönnek.
+  - **A gyorsítótár kulcsa a teljes kérés lenyomata**: egy 200 karakterre
+    vágott név a 23 azonosítós kérésnél levágta a részletesség paraméterét,
+    és a teljes részletességű kérés csendben a régi, egyszerűsített választ
+    kapta vissza.
   - **Az ára**: a jelenet minden képkockán újraépül, és az ország képén ~1200
     ponttal több lett. A pontok világkoordinátáit rétegenként egyszer
     számoljuk (`jelReteg`), a képen kívüli vonal nem kerül bele. Mérve
