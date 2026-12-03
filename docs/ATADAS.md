@@ -59,6 +59,13 @@ adata — és a `PORTA` táblában a portája —, az megnyithatóvá válik.
   SA, SB, SC, UV) nincs helye (a hat a helyszínrajzon szerepel, de nincs mihez
   illeszteni, az UV valószínűleg az NA; lásd `docs/NYITOTT-KERDESEK.md`, 6.).
   Az FC és az FS nem különíthető el (közös pont), az OB becsült. A térkép ODbL-es, a forrásmegjelölés a választó alján.
+- **Tömeg a helyszínrajzokból** (2026-12-03, `tools/helyszinrajz-tomeg.py`):
+  kilenc ház, amelynek az OSM-ben nincs körvonala (BA, BB, BF, OB, TA, TB,
+  TN, TT, YC), a tervtári alaprajza körvonalával áll a térképen, a
+  helyszínrajz szerinti helyen és irányban (ismert körvonalú házakon mérve
+  1–3 m, IoU 0,63–0,89). Jel maradt: TC (gyenge illesztés és kinyerés), FC,
+  FS, NA, NB (nincs helyszínrajzuk). A módszer és a mérés a CLAUDE.md „A
+  tervtári tömeg” pontjában.
 - **Alapértelmezett épület** (`localStorage`): induláskor ez nyílik meg, a
   fejléc házikója visszavisz rá; a link, a totem, a párosító és a mérő mód
   előbbre való, és amit a hallgató a betöltés közben választ, az is. A
@@ -150,6 +157,7 @@ visszarontva a teszt elbukik); az eszközök javítása nem, lásd a pont végé
 | 4643 helyiség leltára | `forras/kivonat/leltar.json` | 25 épületadat-tábla |
 | 34 épület helye | `forras/kivonat/helyszinrajz.json` | 18 helyszínrajz |
 | 32 épület földrajzi helye, a választó térképei | `data/helyek.json` | OSM (Nominatim) + a helyszínrajzok eltolása |
+| 27 épület körvonala (9 tervtári) | `data/helyek.json` `kontur` | OSM, illetve tervlap + helyszínrajz |
 
 **Eszközök** (`tools/`, mind dokumentált docstringgel):
 
@@ -161,6 +169,9 @@ visszarontva a teszt elbukik); az eszközök javítása nem, lásd a pont végé
   helyszínrajzokból) és a választó térképei; a Nominatim-válaszokat
   gyorsítótárazza, és a Nominatim szabálya szerint másodpercenként legfeljebb
   egyszer kérdez
+- `helyszinrajz-tomeg.py` — az OSM-ben körvonal nélküli házak tömege: a
+  tervtári alaprajz körvonala a helyszínrajzra illesztve (`helyek.py` után,
+  `terv-illesztes.py` előtt futtatandó)
 - `tervlap-uj.py` + `epulet-json.py` + `tervlap-batch.py` — geometria a
   tervlapokból, üres lapról, önkalibrálóan
 - `epulet-ellenoriz.js` — betölti az appot, végigvált minden megnyitható
@@ -309,7 +320,9 @@ kinyerés mellékterméke; a javítása az eszközben van (a maszkot a helyiség
   `tervlap-epuletek.py` a fájlnévből KH-nak sorolja — javítandó.)
 - **BC és NB épületadat-táblája** — tervlapjuk van, táblájuk nincs, ezért
   helyiségnév, funkció és alapterület nélkül maradnak.
-- **FC, FS, NA, NB helyszínrajza** — egyik lap sem fedi le őket.
+- **FC, FS, NA, NB helyszínrajza** — egyik lap sem fedi le őket, ezért a
+  térképen tömegük sincs (lapos jel). A TC-é megvan, de a ház kinyerése a
+  tervlapból túl gyenge a tömeghez.
 - **NA/UV**: a nagymarosi épület tervlapja `oe-na_…`, a táblája viszont `UV`
   kódokkal dolgozik. Ha ugyanaz az épület, egy sorral összeköthető.
 - **Liftek.** Liftfülkét egyik tervlap sem jelöl, liftre utaló helyiség

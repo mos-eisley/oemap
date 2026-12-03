@@ -127,6 +127,12 @@ def main():
         h = helyek["epuletek"].get(kod)
         if not e.get("navigalhato") or not h:
             continue
+        # a tervtári (helyszínrajzra illesztett) körvonalú házak illesztését a
+        # helyszinrajz-tomeg.py írja: a körvonal maga is az alaprajzból jön,
+        # rá illeszteni körbenforgás volna (egy téglalap 180°-ra is fedné)
+        if h.get("kontur_forras") == "tervtar":
+            print(f"{kod}: tervtári körvonal — az illesztése a helyszinrajz-tomeg.py-é")
+            continue
         h.pop("terv", None)
         if not h.get("kontur"):
             print(f"{kod}: nincs körvonal (csak pont) — az alaprajz a pontra kerül, a tervlap állásában")

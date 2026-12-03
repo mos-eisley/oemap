@@ -313,19 +313,28 @@ run("jelenet", async ({ t, browser, base }) => {
   const p3 = await open(c3, base, { settle: 600 });
   await p3.waitForFunction(() => EPULETEK && HELYEK, null, { timeout: 10000 });
   /* Az OB-nek 2026-11 óta van alaprajza (a III. kerület csoportjában az
-     volt az egyetlen körvonal nélküli, alaprajz nélküli ház), ezért a mérce a
-     VIII. kerület TA-ja: körvonal nélküli, lapos jel, és nem megnyitható. */
+     volt az egyetlen körvonal nélküli, alaprajz nélküli ház), a TA-nak 2026-12
+     óta tömege (a helyszínrajzról: tools/helyszinrajz-tomeg.py), ezért a mérce
+     a VIII. kerület TC-je: körvonal nélküli (a kinyerése túl gyenge a
+     tömeghez), lapos jel, és nem megnyitható. És mellette a TA tömege: alaprajz
+     nélküli ház TÖMEGÉRE koppintva is az adatlap jön. */
   await nyit(p3);
   await p3.click('#epvScene .jTel[data-epv="tel:Budapest"]'); await nyugodt(p3);
   await lap(p3, "full"); await p3.click('#epvlist .epvcsop[data-epv="csop:BA"]'); await lap(p3, "mid"); await nyugodt(p3); await p3.waitForTimeout(300);
   // a jel fölött a saját címkéje vagy egy szomszédé állhat: a képernyő pontjára koppintunk, ahogy egy ujj
-  const ta = await p3.locator('circle.jHaz.pont[data-epv="ep:TA"]').boundingBox();
-  const fent = await p3.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.dataset.epv; },
-    [ta.x + ta.width / 2, ta.y + ta.height / 2]);
-  await p3.mouse.click(ta.x + ta.width / 2, ta.y + ta.height / 2); await p3.waitForTimeout(600);
-  t("alaprajz nélküli épület lapos jelére koppintva az adatlapja jön",
-    fent === "ep:TA" && await p3.evaluate(() => EPV.kod === "TA" && epItt() === "OA" && !EPULETEK.epuletek.TA.navigalhato),
-    fent + " " + await p3.evaluate(() => JSON.stringify({ kod: EPV.kod, itt: epItt() })));
+  for (const [kod, sel] of [["TC", 'circle.jHaz.pont[data-epv="ep:TC"]'], ["TA", 'g.jHaz[data-epv="ep:TA"]']]) {
+    const hol = await p3.evaluate(([sel, kod]) => { const g = document.querySelector(sel); if (!g) return null;
+      const r = g.getBoundingClientRect();
+      // a ház egy részét takarhatja egy szomszéd címkéje: azt a pontot keressük, ahol tényleg a ház a legfelső
+      for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) { const x = r.left + r.width * i / 10, y = r.top + r.height * j / 10;
+        const e = document.elementFromPoint(x, y); if (e && g.contains(e) || e === g) return { x, y }; }
+      return null; }, [sel, kod]);
+    if (hol) { await p3.evaluate(() => { epvLep({ kod: null }); }); await p3.mouse.click(hol.x, hol.y); await p3.waitForTimeout(600); }
+    t(`alaprajz nélküli épület ${kod === "TC" ? "lapos jelére" : "tömegére"} koppintva az adatlapja jön (${kod})`,
+      !!hol && await p3.evaluate(k => EPV.kod === k && epItt() === "OA" && !EPULETEK.epuletek[k].navigalhato, kod),
+      JSON.stringify(hol) + " " + await p3.evaluate(() => JSON.stringify({ kod: EPV.kod, itt: epItt() })));
+    await p3.evaluate(() => { epvOda("csop", "BA"); }); await nyugodt(p3); await p3.waitForTimeout(200);
+  }
   await p3.close(); await c3.close();
 
   /* ---- asztalon is: a címkék és a keret ---- */

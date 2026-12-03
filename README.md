@@ -52,7 +52,9 @@ szintarányokkal, csak nem méretarányosan, mert valódi méretben egy ház itt
 **egyetlen, folytonos mozdulattal** le lehet menni az épületek közé: csippents
 vagy görgess, és a kamera magától leszáll. Előbb a városrészek — campusok —
 kis mása jön elő, szintén a valódi helyükön, aztán a valódi épületek, a saját
-körvonalukkal és szintszámukkal, a nevükkel — a campus kis mása nagyítás
+körvonalukkal és szintszámukkal, a nevükkel (ahol az OpenStreetMapben nincs
+körvonal, ott a Tervtár alaprajzáé áll, a helyszínrajz szerinti helyen és
+irányban; öt háznak ez sincs, azoknál egy lapos jel) — a campus kis mása nagyítás
 közben áttűnik a valódi házakba. Nagyítás közben csak a kamera mozog: minden
 név és modell a saját helyén áll, ami nem fér el, az elhalványul, és ahol
 újra elfér, ugyanott tűnik fel. A házra koppintva megnyílik az
