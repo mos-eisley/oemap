@@ -59,6 +59,13 @@ adata — és a `PORTA` táblában a portája —, az megnyithatóvá válik.
   SA, SB, SC, UV) nincs helye (a hat a helyszínrajzon szerepel, de nincs mihez
   illeszteni, az UV valószínűleg az NA; lásd `docs/NYITOTT-KERDESEK.md`, 6.).
   Az FC és az FS nem különíthető el (közös pont), az OB becsült. A térkép ODbL-es, a forrásmegjelölés a választó alján.
+- **Vaktérkép és a székesfehérvári városnézet** (2026-12-03,
+  `tools/vakterkep.py`): az ország képén megyehatárok, fő folyók és tavak
+  (Natural Earth), Budapest fölött a kerülethatárok, Székesfehérvár mellett a
+  Velencei-tó (OSM), felirat nélkül. Székesfehérvár városnézete a campusok
+  modelljével nyílik (előtte a valódi házak lépcsőjére állt be), és a panel
+  a térképet követi. Részletek a CLAUDE.md „A vaktérkép” és „A település
+  nézete a CSOPORTOK lépcsője” pontjában.
 - **Tömeg a helyszínrajzokból** (2026-12-03, `tools/helyszinrajz-tomeg.py`):
   kilenc ház, amelynek az OSM-ben nincs körvonala (BA, BB, BF, OB, TA, TB,
   TN, TT, YC), a tervtári alaprajza körvonalával áll a térképen, a
@@ -158,6 +165,7 @@ visszarontva a teszt elbukik); az eszközök javítása nem, lásd a pont végé
 | 34 épület helye | `forras/kivonat/helyszinrajz.json` | 18 helyszínrajz |
 | 32 épület földrajzi helye, a választó térképei | `data/helyek.json` | OSM (Nominatim) + a helyszínrajzok eltolása |
 | 27 épület körvonala (9 tervtári) | `data/helyek.json` `kontur` | OSM, illetve tervlap + helyszínrajz |
+| vaktérkép: megye, folyó, tó, budapesti kerület | `data/helyek.json` `terkep` | Natural Earth (közkincs), OSM (Nominatim) |
 
 **Eszközök** (`tools/`, mind dokumentált docstringgel):
 
@@ -169,6 +177,8 @@ visszarontva a teszt elbukik); az eszközök javítása nem, lásd a pont végé
   helyszínrajzokból) és a választó térképei; a Nominatim-válaszokat
   gyorsítótárazza, és a Nominatim szabálya szerint másodpercenként legfeljebb
   egyszer kérdez
+- `vakterkep.py` — a választó térképének vaktérképe (megye, folyó, tó,
+  budapesti kerület); a `helyek.py` után futtatandó, a többi kulcshoz nem nyúl
 - `helyszinrajz-tomeg.py` — az OSM-ben körvonal nélküli házak tömege: a
   tervtári alaprajz körvonala a helyszínrajzra illesztve (`helyek.py` után,
   `terv-illesztes.py` előtt futtatandó)

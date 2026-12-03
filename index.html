@@ -669,6 +669,15 @@ button{cursor:pointer;background:none;border:0}
 .jSziget{fill:var(--accent-soft);fill:color-mix(in srgb,var(--accent) 8%,var(--surface));
   stroke:#8fb7e2;stroke-width:1;vector-effect:non-scaling-stroke}
 .jViz{fill:none;stroke:#a6cbea;stroke-linejoin:round;stroke-linecap:round}
+/* A vaktérkép: felirat nélkül, halkan — a tájékozódást segíti, nem a házakkal
+   versenyez. A megye- és kerülethatár a föld színéből kevert vonal, a folyó
+   és a tó a Duna színe, vékonyabban. */
+.jMegye,.jKerulet{fill:none;stroke:var(--line-2);stroke:color-mix(in srgb,var(--ink) 16%,var(--surface));
+  stroke-width:1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.jKerulet{stroke-dasharray:4 3}
+.jFolyo{fill:none;stroke:#a6cbea;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;
+  vector-effect:non-scaling-stroke}
+.jTo{fill:#a6cbea;stroke:#a6cbea;stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 /* A ház tömegének oldallapjai a saját fényüket kapják (--f a normálisból).
    A keverékek az --ink felől: sötét témában a 3–8%-os árnyalat alig vált el
    a háttértől, és az alaprajz nélküli házak szinte eltűntek a képről. */
@@ -4157,6 +4166,7 @@ const JEL_MPP_NEV = 15;
    téma, nem az, hogy hol van a campus. */
 /* A lépcsők határa nem éles (lásd jelRajz, „Átmenetek”): */
 const JEL_VT0 = 230;            // a települések modellje eddig tűnik át a csoportokéba (JEL_MPP_VAROS-tól)
+const JEL_KER_MPP = 80;         // a budapesti kerülethatárok eddigre jönnek elő (JEL_MPP_VAROS-tól)
 const JEL_MORPH0 = 10;          // innen tűnik át a csoport kis mása a valódi házakba…
 const JEL_MORPH1 = 5;           // …és eddigre csak a házak állnak
 const JEL_GORGO_TAU = 70;       // ms: a görgős és a gombos nagyítás simítása
@@ -4262,6 +4272,19 @@ function jelPont(e){
            pont:true, kp:w, magas:0, bb:[w[0]-25,w[1]-25,w[0]+25,w[1]+25] };
 }
 
+/* Egy vaktérkép-réteg (vonalak vagy gyűrűk, fokban) a világ koordinátáiban,
+   befoglalóval: egyszer számoljuk, nem képkockánként — a jelenet minden
+   képkockán újraépül, és az ország képén ez ~1200 ponttal több. */
+const JEL_RETEG=new WeakMap();
+function jelReteg(l){
+  if(!l||!JELVET) return [];
+  let r=JEL_RETEG.get(l); if(r) return r;
+  r=l.map(g=>{ const p=g.map(([lon,lat])=>JELVET.p(lon,lat));
+    let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+    for(const [x,y] of p){ if(x<a)a=x; if(y<b)b=y; if(x>c)c=x; if(y>d)d=y; }
+    return {p, bb:[a,b,c,d]}; });
+  JEL_RETEG.set(l,r); return r;
+}
 /* A jelenet SVG-je a pillanatnyi kamerából. Minden képkockán újraépül: az
    ország határa 352 pont, a Duna 168, és a házakból csak a képen lévők
    kerülnek bele (kivágás) — ez kevesebb munka, mint rétegeket tologatni, és
@@ -4279,16 +4302,39 @@ function jelRajz(){
   const lathato=bb=>bb[2]>=lx0&&bb[0]<=lx1&&bb[3]>=ly0&&bb[1]<=ly1;
 
   let svg="";
+  const lg=Math.log, sima=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); };
+  /* A vaktérkép rétegei (tools/vakterkep.py): felirat nélkül, a világ
+     koordinátáiban egyszer kiszámolva (jelReteg), és csak ami a képre esik. */
+  const retegUt=(l,zart,cls,st)=>{ let d="";
+    for(const r of jelReteg(l)) if(lathato(r.bb)) d+=ut(r.p.map(w=>P(w[0],w[1],0)),zart);
+    return d?`<path class="${cls}"${st?` style="${st}"`:""} d="${d}"/>`:""; };
+  /* Az ország rétegei (megyék, folyók: Natural Earth, 1:10 millió) az ország
+     képére pontosak, egy város képén kilométereket tévednének: a település
+     felé elhalványulnak, ugyanott, ahol a települések modellje a csoportokéba. */
+  const orszOp=sima((lg(mpp)-lg(JEL_VT0))/(lg(JEL_MPP_VAROS)-lg(JEL_VT0)));
+  /* A kerülethatárok Budapest fölött jönnek elő: 300 m/képponton a város
+     egésze száz képpont, ott még csak gubanc lenne. */
+  const kerOp=sima((lg(JEL_MPP_VAROS)-lg(mpp))/(lg(JEL_MPP_VAROS)-lg(JEL_KER_MPP)));
   /* 1. réteg: a föld. Az ország határa mindig, a településé csak közelebbről
      (országos nagyításon egybeolvadna a jelével). */
   const M=HELYEK.terkep;
   svg+=`<path class="jFold" d="${vilagUt(M.orszag.hatar[0],1)}"/>`;
+  if(orszOp>0.01) svg+=retegUt(M.orszag.megyek,0,"jMegye",`opacity:${orszOp.toFixed(2)}`);
   for(const kulcs of ["bp","fehervar","nagymaros"]){
     if(mpp>JEL_MPP_VAROS) break;
     const m=M[kulcs]; if(!m) continue;
     svg+=`<path class="jVaros" d="${vilagUt(m.hatar[0],1)}"/>`;
+    if(kerOp>0.01&&m.keruletek) svg+=retegUt(m.keruletek,0,"jKerulet",`opacity:${kerOp.toFixed(2)}`);
   }
-  /* 2. réteg: a víz. Közelebbről a település saját folyószakasza részletesebb. */
+  /* 2. réteg: a víz. A tavak minden léptéken (a Velencei-tó Székesfehérvár
+     képén az egyetlen tájékozódási pont), a többi folyó az ország képén, a
+     Duna közelebbről a település saját, részletesebb szakaszával. */
+  svg+=retegUt(M.orszag.tavak,1,"jTo");
+  /* A folyó vastagsága a léptékből: asztalon (~500 m/képpont) 1,3 képpont,
+     telefonon (~1300) vékonyabb — ott a 390 képpontos országon a teljes
+     vastagság nehéz, sűrű hálónak látszott. */
+  if(orszOp>0.01) svg+=retegUt(M.orszag.folyok,0,"jFolyo",
+    `opacity:${orszOp.toFixed(2)};stroke-width:${Math.max(0.7,Math.min(1.3,650/mpp)).toFixed(2)}px`);
   /* Közelről CSAK a település saját szakasza: az országos vonal durvább, és
      a kettő egymásra rajzolva kereszteződő szalagoknak látszott. */
   const varosViz=["bp","fehervar","nagymaros"].flatMap(k=>(M[k]&&M[k].duna)||[]);
@@ -4310,7 +4356,6 @@ function jelRajz(){
      korábbi változatban a csoport kis mása „szétnyílt” (a házai a modellbeli
      helyükről a valódira csúsztak), de élesben ezt is indokolatlan
      mozgásnak látták — a ház a térképen nem mozdul, csak a kamera. */
-  const lg=Math.log, sima=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); };
   const tTel=sima((lg(mpp)-lg(JEL_VT0))/(lg(JEL_MPP_VAROS)-lg(JEL_VT0)));      // 1: csak a települések
   const tHaz=sima((lg(JEL_MORPH0)-lg(mpp))/(lg(JEL_MORPH0)-lg(JEL_MORPH1)));   // 1: csak a házak
   const halv=op=>op<0.5?` tabindex="-1" aria-hidden="true" data-halv="1"`:"";
@@ -4577,6 +4622,7 @@ function jelFrissit(){
   h.innerHTML=jelRajz();
   h.dataset.mpp=jelMpp().toFixed(2);
   if(JEL.siklik) jelIndit();          // a még áttűnő rátéteknek a kamera megállta után is jár képkocka
+  if(epvNyitva()) epvKovetIdozit();   // a panel a megnyugodott képet követi
 }
 /* A rátétek (a települések és a csoportok modellje, minden címke) a SAJÁT
    JELÜKHÖZ kötve állnak, és onnan SOHA nem mozdulnak el: ha a kamera áll,
@@ -4912,6 +4958,7 @@ function jelKotes(host){
     jelSimaNagyit(Math.pow(1.0022,-ev.deltaY), h.x, h.y);
   },{passive:false});
   host.__moz=()=>moz;
+  host.__lent=()=>ujj.size;            // ujj a képen: a panel nem válthat a kéz alatt
 }
 
 
@@ -4963,6 +5010,14 @@ function epvCel(mit, arg){
   // települések messze vannak a széltől, ott a margó csak kijjebb tolná a képet)
   const q=jelIlleszt(bb, mit==="ep"?2.4:(mit==="csop"?1.05:1.08), mit==="tel"?{x:10,t:40,b:10}:null);
   let k=Math.max(JEL.kMin||0,Math.min(JEL.kMax||Infinity,jelFokLe(q.k)));
+  /* A település nézete a CSOPORTOK lépcsője, akármilyen közel állnak az
+     épületei: a kérdés ott az, melyik campuson. Székesfehérvár épületei 2
+     km-en belül vannak, a befoglalójukra illesztve a kamera 1–4 m/képpontra
+     állt be — a valódi házak lépcsőjére, ahol azok valódi méretben, aprón,
+     szétszórva álltak egy üres képen, a campusok modellje helyett (élesben:
+     „a székesfehérvári telephely nem adaptív”). Budapesté 10 km-en szóródik,
+     ott ez nem jött elő. */
+  if(mit==="tel") k=Math.min(k,1/JEL_MORPH0);
   /* Egy odarepülés nem állhat meg egy átmenet közepén (félig szétnyílt
      campus, félig áttűnt település): onnan kijjebb, a teljes lépcsőre —
      kijjebb, hogy a cél ne lógjon ki. Asztalon a Budapest-nézet 8 m/px-re
@@ -5298,6 +5353,49 @@ function epvRender(){
 
 /* Nézetváltás a választón belül: a fókusz az új nézet címére kerül, így a
    felolvasó bemondja, hová jutott a hallgató, és a Tab onnan indul. */
+/* A panel követi a térképet. A kamera kézzel bárhová vihető, és a panel
+   ott maradt, ahol volt: élesben egy budapesti ház (KP) adatlapja állt a
+   székesfehérvári kép mellett. Ha a kép KÖZEPE (a szabad rész közepe) egy
+   MÁSIK település határán belül nyugszik meg, a panel annak a listájára
+   vált. Csak városi léptéken (az ország képén nincs „melyik város”), csak
+   nyugvó kamerán (mozdulat, repülés, simított nagyítás közben nem: a lista
+   újraépülése ott a kéz alatt történne), és két település KÖZÖTT semmi nem
+   vált, így a határon sem ingázik. A „Hely nélkül” lista nem térképes: az
+   marad. A szabad rész asztalon a panel szélességéből jön, a magasságából
+   nem, ezért a panel átváltása a kamerát nem mozdítja. */
+let epvKovetT=0;
+const EPV_KOVET_MS=350;
+function epvKovetIdozit(){ clearTimeout(epvKovetT); epvKovetT=setTimeout(epvKovet,EPV_KOVET_MS); }
+function jelPontBent(g,x,y){
+  let bent=false;
+  for(let i=0,j=g.length-1;i<g.length;j=i++){
+    const [xi,yi]=g[i], [xj,yj]=g[j];
+    if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi) bent=!bent;
+  }
+  return bent;
+}
+const epvHatarVilag=new Map();
+function epvKepTelepules(){
+  // a szabad rész közepe (W/2+ox, H/2+oy) a kamera középpontja: az a világpont
+  const c=[JEL.cx,JEL.cy];
+  for(const [kulcs,m] of Object.entries(HELYEK.terkep)){
+    if(kulcs==="orszag"||!m.hatar) continue;
+    if(!epvHatarVilag.has(kulcs)) epvHatarVilag.set(kulcs,m.hatar.map(g=>g.map(([lon,lat])=>JELVET.p(lon,lat))));
+    if(epvHatarVilag.get(kulcs).some(g=>jelPontBent(g,c[0],c[1]))) return m.nev;
+  }
+  return null;
+}
+function epvKovet(){
+  if(!epvNyitva()||!HELYEK||!JELVET||!EPULETEK||!JEL.k) return;
+  const h=jelHost();
+  if(JEL.fly||JEL.gorgo||JEL.lazit||(h&&h.__lent&&h.__lent())){ epvKovetIdozit(); return; }
+  if(jelMpp()>JEL_MPP_VAROS) return;
+  const hol=epvKepTelepules(); if(!hol) return;
+  const k=EPV.kod&&EPULETEK.epuletek[EPV.kod];
+  const most=k?epvTel(k):EPV.tel;
+  if(most===hol||most==="") return;
+  Object.assign(EPV,{tel:hol, csop:null, kod:null}); epvMsg=""; epvRender();
+}
 function epvLep(valt){
   Object.assign(EPV,valt); epvMsg=""; epvRender();
   // csoportválasztáskor a lista címére: telefonon a térkép alatt van, látni kell
