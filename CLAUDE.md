@@ -985,13 +985,18 @@ nem nyílik meg. A Chromium 153 (Playwright chromium-1243) óta a korábbi
 `--use-angle=swiftshader` csendben a szoftveres kompozitorra esik vissza. És
 a teljes böngészőt indítsd, ne a headless shellt (`tests/lib.js`
 `chromePath()`: az újabb buildekben `chrome-linux64/chrome`) — azon GPU-s út
-egyáltalán nincs. **Ezen az úton a `tests/perf.js` (2026-12) két küszöbe egy
-renderpass-szal túllép** (alaprajz 3 a 2 helyett, Épület nézet 11 a 10
-helyett), az előző, már élesben lévő változaton ugyanígy: a telefonos alsó
-lap lekerekített, tartalmát vágó sarka (`.side`: `border-radius` +
-`overflow:hidden`) a Chromium 153 GPU-s útján saját renderpasst kér (a
-sarok vagy a vágás nélkül 2). Hogy valódi telefonon is, és megéri-e érte a
-lap kinézetén változtatni, az nyitott — a küszöböt ne lazítsd, az eltakarná. A
+egyáltalán nincs. **Ezen az úton jött elő** (2026-12), hogy a telefonos alsó
+lap lekerekített, tartalmát VÁGÓ sarka (`.side`: `border-radius` +
+`overflow:hidden`, benne a görgetett tartalommal) minden képkockán egy saját
+renderpasst kér, a mozdulat alatt is: alaprajzon 3 a 2 helyett, Épület
+nézetben 11 a 10 helyett. Most a lap `overflow:visible`: a sarkot a háttere
+így is lekerekítve festi, a gyerekei átlátszók, a görgető maga vág. Mérve a
+kép álló telefonon nyolc állásban (alap, félig, teljesen nyitva, kiválasztott
+terem, legörgetett lista, sötét téma, választó) képpontra azonos a vágottal,
+fekvőn csak a kereső mező sarkának élsimítása tér el pár képpontban. Az
+`overflow:clip` nem segít (az is vág); a háttér álelembe tétele igen, de az
+árnyék és a szegély miatt a kép eltért. Ha a lap újra vágni kezd, a
+`tests/perf.js` pirosra fut. A
 renderpassokat a `DirectRenderer::DrawRenderPass` eseményekből számold
 `DirectRenderer::DrawFrame`-enként, ahogy a `tests/perf.js`. Időzítésre se építs: a lapos
 alaprajzból 3D-be lépve a hét szint újrarajzolása itt 0,6–1,6 s-ig is
