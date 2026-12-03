@@ -802,11 +802,18 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
   .map-wrap{position:fixed;top:calc(54px + env(safe-area-inset-top));left:0;right:0;bottom:0}
 
   /* ---- alsó lap ---- */
+  /* overflow:visible: a lekerekített sarok VÁGÁSA (overflow:hidden) a benne
+     görgetett tartalom miatt a GPU-s úton (Chromium 153) minden képkockán egy
+     saját renderpasst kért, a mozdulat alatt is (tests/perf.js: alaprajzon 3
+     a 2 helyett). A sarkot a lap háttere így is lekerekítve festi, a
+     gyerekei átlátszók, a görgető maga vág, és ami kilógna, az a képernyőn
+     kívül esne (a lap teljes szélességű, az alja a képernyő alján). A
+     képe négy állásban képpontra azonos a vágottal. */
   .side{position:fixed;left:0;right:0;bottom:0;top:auto;height:calc(var(--vh100) * .86);z-index:20;
     margin:0;width:auto;max-height:none;background:var(--surface);
     -webkit-backdrop-filter:none;backdrop-filter:none;
     border:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;
-    box-shadow:0 -6px 34px rgba(0,0,0,.20);
+    box-shadow:0 -6px 34px rgba(0,0,0,.20);overflow:visible;
     transform:translateY(var(--sheet,60vh));transition:transform .42s var(--ease);
     padding-bottom:env(safe-area-inset-bottom);touch-action:none}
   .side.drag{transition:none}
