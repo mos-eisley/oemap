@@ -23,7 +23,11 @@ function chromePath() {
       .filter(d => /^chromium(-\d+)?$/.test(d))
       .sort();
     for (const dir of dirs.reverse()) {
-      for (const rel of ["chrome-linux/chrome", "chrome-mac/Chromium.app/Contents/MacOS/Chromium"]) {
+      /* Az újabb Playwright-buildek (chromium-1243-tól) a chrome-linux64 alá
+         teszik a böngészőt. Ha itt nem találjuk, a Playwright a saját
+         alapértelmezettjét indítja, a headless shellt — azon nincs GPU-s kódút,
+         és a perf.js csendben a szoftveres kompozitort mérte volna. */
+      for (const rel of ["chrome-linux64/chrome", "chrome-linux/chrome", "chrome-mac/Chromium.app/Contents/MacOS/Chromium"]) {
         const p = path.join(base, dir, rel);
         if (fs.existsSync(p)) return p;
       }

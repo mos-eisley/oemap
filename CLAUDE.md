@@ -976,9 +976,22 @@ alapból szoftveres kompozitorral fut, a telefon viszont GPU-val**: a kettő a
 3D-s rétegekkel másképp bánik, és ami a szoftveres úton +10–15%, az telefonon
 akadozás lehet (a kiemelkedő falakkal így jártunk). Rétegekhez, renderpassokhoz,
 raszterezéshez indítsd a böngészőt
-`--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`
-kapcsolókkal: ez a GPU-s kódút SwiftShaderen — lassú, de a szerkezete a
-telefoné (`chrome://gpu`: „Compositing: Hardware accelerated"). A
+`--use-angle=vulkan --enable-unsafe-swiftshader --ignore-gpu-blocklist`
+kapcsolókkal: ez a GPU-s kódút SwiftShaderen (a Vulkan-eszköz itt maga a
+SwiftShader) — lassú, de a szerkezete a telefoné. Hogy tényleg ezen fut-e, a
+nyomkövetés mondja meg: szoftveres úton `SoftwareRenderer::` események vannak
+benne, a GPU-s úton `SkiaOutputSurfaceImplOnGpu::`; fej nélkül a `chrome://gpu`
+nem nyílik meg. A Chromium 153 (Playwright chromium-1243) óta a korábbi
+`--use-angle=swiftshader` csendben a szoftveres kompozitorra esik vissza. És
+a teljes böngészőt indítsd, ne a headless shellt (`tests/lib.js`
+`chromePath()`: az újabb buildekben `chrome-linux64/chrome`) — azon GPU-s út
+egyáltalán nincs. **Ezen az úton a `tests/perf.js` (2026-12) két küszöbe egy
+renderpass-szal túllép** (alaprajz 3 a 2 helyett, Épület nézet 11 a 10
+helyett), az előző, már élesben lévő változaton ugyanígy: a telefonos alsó
+lap lekerekített, tartalmát vágó sarka (`.side`: `border-radius` +
+`overflow:hidden`) a Chromium 153 GPU-s útján saját renderpasst kér (a
+sarok vagy a vágás nélkül 2). Hogy valódi telefonon is, és megéri-e érte a
+lap kinézetén változtatni, az nyitott — a küszöböt ne lazítsd, az eltakarná. A
 renderpassokat a `DirectRenderer::DrawRenderPass` eseményekből számold
 `DirectRenderer::DrawFrame`-enként, ahogy a `tests/perf.js`. Időzítésre se építs: a lapos
 alaprajzból 3D-be lépve a hét szint újrarajzolása itt 0,6–1,6 s-ig is
