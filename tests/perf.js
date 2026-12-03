@@ -10,7 +10,11 @@
    hány renderpassból áll egy képkocka, az ugyanaz, mint a telefonon. */
 const { run, open } = require("./lib");
 
-const GPU = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+/* ANGLE Vulkanon, aminek az eszköze itt maga a SwiftShader (a WebGL
+   „SwiftShader Device”-t mond): ez a GPU-s kompozitor. A Chromium 153-tól
+   (Playwright chromium-1243) a korábbi --use-angle=swiftshader fej nélkül már
+   a szoftveres kompozitorra esik vissza, és ez a teszt pirosra futott. */
+const GPU = ["--use-angle=vulkan", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 
 run("kompozitálás a telefon kódútján", async ({ t, ctx, base }) => {
   const p = await open(ctx, base, { settle: 1600 });

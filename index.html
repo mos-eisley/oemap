@@ -4660,18 +4660,23 @@ function jelElhelyez(elemek){
      ház) nem szorítja ki egymást, különben a határon egymást tologatták. */
   for(const reteg of ["tel","csop","nev"]){
     const l=elemek.filter(e=>e.reteg===reteg).sort(rangra);
-    const doboz=(it,s)=>jelDoboz(it,it.m?s:1);
-    /* Két rátét közös legnagyobb méretaránya, amelynél még nem érnek össze. */
-    const par=(a,b)=>felez(s=>jelKulon(doboz(a,s),doboz(b,s),0,true));
+    /* A méret a modell SAJÁT tartományának hányada (u: 0 a legkisebb, 1 a
+       névleges): két modell ugyanannyit enged a sajátjából. Közös méretaránnyal
+       az egyházas (legkisebb aránya 0,86) a szomszédját is 0,86-ra kényszerítette
+       a próbán, és telefonon a VI. kerület „nem fért el” a VIII. mellett, holott
+       az 0,27-ig összehúzódhatott volna. */
+    const meret=(it,u)=>it.m?it.smin+u*(1-it.smin):1;
+    const doboz=(it,u)=>jelDoboz(it,meret(it,u));
+    /* Két rátét közös legnagyobb hányada, amelynél még nem érnek össze. */
+    const par=(a,b)=>felez(u=>jelKulon(doboz(a,u),doboz(b,u),0,true));
     /* 1. Ki látszik: rangsor szerint, a LEGKISEBB méretükön mérve — ami így
        sem fér el egy fontosabb mellett, vagy kilógna a szabad részből, az
        elhalványul. Megjelenni JEL_HISZT-tel több hely kell. */
     const kint=[];
     for(const it of l){
       const st=JEL.hely.get(it.kulcs), h=st&&st.cel===1&&most-st.t<400?0:JEL_HISZT;
-      const ok=it.kell!==false && bennKeret(jelBefog(doboz(it,it.smin)),h)
-        && kint.every(a=>{ const s=Math.max(a.smin,it.smin);
-             return jelKulon(doboz(it,s),doboz(a,s),h); });
+      const ok=it.kell!==false && bennKeret(jelBefog(doboz(it,0)),h)
+        && kint.every(a=>jelKulon(doboz(it,0),doboz(a,0),h));
       it.ok=ok; if(ok) kint.push(it);
     }
     /* 2. Áttűnés: a látszók beúsznak, a többiek kiúsznak (ugyanott). */
@@ -4697,10 +4702,11 @@ function jelElhelyez(elemek){
       /* Ami épp eltűnik, az a mostani méretén halványul el: a kép szélén
          (ahol a mérete már semmibe szorulna) különben egy képkockán összeugrott. */
       if(!it.ok&&it.st.s!=null){ it.s=it.st.s; continue; }
-      let s=felez(s=>bennKeret(jelDoboz(it,s).mod,0));
-      for(const p of l) if(p!==it) s=Math.min(s,felez(s=>!jelBenne(jelDoboz(it,s).mod,p.x,p.y,4)));
+      let u=felez(u=>bennKeret(doboz(it,u).mod,0));
+      for(const p of l) if(p!==it) u=Math.min(u,felez(u=>!jelBenne(doboz(it,u).mod,p.x,p.y,4)));
       for(const b of l){ if(b===it||!b.w) continue;
-        const g=par(it,b); s=Math.min(s,g+(1-g)*(1-b.w)); }
+        const g=par(it,b); u=Math.min(u,g+(1-g)*(1-b.w)); }
+      const s=meret(it,u);
       it.s=it.st.s=Math.max(it.smin,s);
     }
     /* Egy elrejtett hely pontja, amire egy fontosabb modell a legkisebb
@@ -4716,15 +4722,20 @@ function jelElhelyez(elemek){
 /* Egy világbeli befoglalóra illesztés. A dőlés miatt a kép függőlegesen
    összenyomódik, ezért a magasságot a dőléssel osztjuk — különben a cél
    alja-teteje kilógna. */
-function jelIlleszt(bb, parna){
-  const p=parna==null?1.25:parna;
+/* A margó (képpont) a pontok köré álló rátéteknek: a település és a csoport
+   modellje a pontja FÖLÉ magasodik, a neve alá kerül. Margó nélkül a
+   budapesti nézetben a III. kerület modellje a kép tetején a jelmagyarázat
+   alá szorult. */
+function jelIlleszt(bb, parna, margo){
+  const p=parna==null?1.25:parna, mg=margo||{x:0,t:0,b:0};
   const w=Math.max(bb[2]-bb[0],1)*p, m=Math.max(bb[3]-bb[1],1)*p;
-  const kx=jelSzel()/w, ky=jelMag()/Math.max(m,1);
+  const kx=Math.max(40,jelSzel()-2*mg.x)/w, ky=Math.max(40,jelMag()-mg.t-mg.b)/Math.max(m,1);
   let k=Math.min(kx,ky);
   // a dőlés a próba után derül ki (a nyugvó, északra álló kép dőlése)
   const ct=Math.cos(jelDolTerm(k)*Math.PI/180)||1;
   k=Math.min(kx,ky/ct||ky);
-  return { k, cx:(bb[0]+bb[2])/2, cy:(bb[1]+bb[3])/2 };
+  // a befoglaló közepe a margók közti sáv közepére: fölfelé a modellnek több hely
+  return { k, cx:(bb[0]+bb[2])/2, cy:(bb[1]+bb[3])/2+(mg.t-mg.b)/2/(k*ct) };
 }
 const jelOrszagBB = () => {
   const g=HELYEK.terkep.orszag.hatar[0];
@@ -4941,7 +4952,9 @@ function epvCel(mit, arg){
         bb=[a,cc,b,d]; } }
   }
   if(!bb) return null;
-  const q=jelIlleszt(bb, mit==="ep"?2.4:(mit==="csop"?1.05:1.08));
+  // a település fölött a csoportok modellje áll a pontokon: annak hely kell (az ország nézetben a
+  // települések messze vannak a széltől, ott a margó csak kijjebb tolná a képet)
+  const q=jelIlleszt(bb, mit==="ep"?2.4:(mit==="csop"?1.05:1.08), mit==="tel"?{x:10,t:40,b:10}:null);
   let k=Math.max(JEL.kMin||0,Math.min(JEL.kMax||Infinity,jelFokLe(q.k)));
   /* Egy odarepülés nem állhat meg egy átmenet közepén (félig szétnyílt
      campus, félig áttűnt település): onnan kijjebb, a teljes lépcsőre —
