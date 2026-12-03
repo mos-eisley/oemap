@@ -345,12 +345,13 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
     vágott név a 23 azonosítós kérésnél levágta a részletesség paraméterét,
     és a teljes részletességű kérés csendben a régi, egyszerűsített választ
     kapta vissza.
-  - **Az ára**: a jelenet minden képkockán újraépül, és az ország képén ~1200
-    ponttal több lett. A pontok világkoordinátáit rétegenként egyszer
-    számoljuk (`jelReteg`), a képen kívüli vonal nem kerül bele. Mérve
-    (telefonprofil, négyszer lassított CPU, `jelFrissit()` mediánja, három
-    kör): az ország képén 5,4–8,2 → 8,8–9,3 ms, Budapest fölött a mérési
-    zajon belül (14,4–19,5 → 17,8–20,3).
+  - **Az ára**: a jelenet minden képkockán újraépül, és az ország képén ~1500
+    ponttal több lett (a Velencei-tó a részletessége miatt ~350). A pontok
+    világkoordinátáit rétegenként egyszer számoljuk (`jelReteg`), a képen
+    kívüli vonal nem kerül bele. Mérve (telefonprofil, négyszer lassított
+    CPU, `jelFrissit()` mediánja, három kör): az ország képén 5,3–9,1 →
+    8,9–9,3 ms, Budapest fölött a kerülethatárokkal 13,9–17,7 → 15,3–20,5 ms
+    — a futások közti szórás nagyságrendje.
   - **A Nominatim a megosztott kimenő címekről gyakran 629-cel** (túl sok
     kérés) felel: az eszköz egyre hosszabban vár, és minden választ eltesz
     (`--cache`), így egy félbeszakadt futás folytatható.
