@@ -58,6 +58,7 @@ OSM = {
     "XI": "R221998", "XII": "R221995", "XIII": "R1605916", "XIV": "R1606043", "XV": "R1606009",
     "XVI": "R1552464", "XVIII": "R1550598", "XIX": "R1551290", "XX": "R1551291", "XXI": "R215618",
     "XXII": "R215621", "XXIII": "R1550597",
+    "Velencei-tó": "R3120533",   # water/lake; a „Velencei-tó (Magyarkert)” Jakabszálláson egy tavacska
 }
 
 TOL_ORSZAG = 0.004   # ~350 m: az ország képén (asztalon ~500 m/képpont) egy képpont alatt
