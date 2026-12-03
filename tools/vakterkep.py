@@ -40,7 +40,7 @@ az eszköz ilyenkor egyre hosszabban vár, és a válaszokat eltárolja.
 kell. A koordináták fokban; az országos rétegek három tizedesre (~100 m), a
 kerületek és a Velencei-tó négyre (~10 m) kerekítve.
 """
-import argparse, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from shapely.geometry import shape, Polygon, LineString, MultiLineString, mapping
 from shapely.ops import unary_union, linemerge
 
@@ -94,7 +94,11 @@ class Letolto:
         if cache: os.makedirs(cache, exist_ok=True)
 
     def _fajl(self, kulcs):
-        return self.cache and os.path.join(self.cache, urllib.parse.quote(kulcs, safe="")[:200])
+        # a teljes kérés lenyomata: egy levágott név két kérést (más részletességgel)
+        # ugyanarra a fájlra tett, és a második a régi választ kapta vissza
+        if not self.cache: return None
+        nev = urllib.parse.quote(kulcs, safe="")
+        return os.path.join(self.cache, nev if len(nev) <= 120 else nev[:60] + "-" + hashlib.sha1(kulcs.encode()).hexdigest())
 
     def ne(self, nev):
         f = self._fajl("ne-" + nev)
@@ -191,7 +195,13 @@ def main():
     M["orszag"]["tavak"] = tavak(dl, orszag)
 
     if OSM:
-        d = {x["osm_type"][0].upper() + str(x["osm_id"]): x for x in dl.lookup(list(OSM.values()), TOL_KERULET)}
+        # TELJES részletességgel kérjük, és mi egyszerűsítünk az egyesítés UTÁN: a
+        # Nominatim kerületenként külön egyszerűsít (polygon_threshold), és a két
+        # szomszéd közös határa két, kicsit eltérő vonalként jött le (a rajzolt
+        # kerülethatár 1,47-szer hosszabb lett a vártnál, a térképen dupla vonal).
+        # Az OSM-ben a szomszédok ugyanazokat a határvonalakat használják: teljes
+        # részletességgel a közös határ pontra egyezik, és egy vonal marad belőle.
+        d = {x["osm_type"][0].upper() + str(x["osm_id"]): x for x in dl.lookup(list(OSM.values()), 0)}
         hiany = [k for k, v in OSM.items() if v not in d]
         if hiany: raise SystemExit("a Nominatim nem adta vissza: " + ", ".join(hiany))
         ker = [shape(d[v]["geojson"]).buffer(0) for k, v in OSM.items() if k != "Velencei-tó"]
@@ -199,6 +209,13 @@ def main():
         hatar = unary_union([g.boundary for g in ker]).difference(bp.boundary.buffer(0.0004))
         M["bp"]["keruletek"] = [[kerek(p, 4) for p in v.simplify(TOL_KERULET).coords]
                                 for v in vonalak(linemerge(vonalak(hatar))) if v.length > 0.001]
+        # őr a dupla vonal ellen: 30 m-es sávval a vonalak egyesített területe a
+        # hosszukat adja vissza, ha egyik sem fut a másik mellett (mérve 1,01;
+        # a külön egyszerűsített kerületekkel 1,47-szeres hossz jött ki)
+        vs = [LineString(x) for x in M["bp"]["keruletek"]]
+        atfed = sum(v.length for v in vs) / (unary_union([v.buffer(0.0003, cap_style=2) for v in vs]).area / 0.0006)
+        print(f"  kerülethatár: {len(vs)} vonal, átfedés {atfed:.2f}")
+        if atfed > 1.05: raise SystemExit(f"a kerülethatárok egy része kétszer áll (átfedés {atfed:.2f})")
         if "Velencei-tó" in OSM:
             for r in gyuruk(shape(d[OSM["Velencei-tó"]]["geojson"]).buffer(0)):
                 M["orszag"]["tavak"].append([kerek(p, 4) for p in Polygon(r).simplify(0.0003).exterior.coords])
