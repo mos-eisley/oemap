@@ -47,8 +47,18 @@ from shapely.ops import unary_union, linemerge
 UA = "oemap-teremkereso/1.0 (https://github.com/mos-eisley/oemap)"
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
 
-# OSM-objektumok: a budapesti kerületek (admin_level 9) és a Velencei-tó.
-OSM = {}  # kitöltés lent, a keresés eredménye alapján
+# OSM-objektumok: a budapesti kerületek (admin_level 9, „<N>. kerület,
+# Budapest” névre keresve, a találat típusa boundary/administrative) és a
+# Velencei-tó. A XVII. kerületre a kereső csak információs táblát adott; nem
+# hiányzik: minden belső kerülethatáron két kerület osztozik, a XVII.-éi a X.,
+# a XVI. és a XVIII. körvonalából kijönnek (a külső határ úgyis Budapesté).
+OSM = {
+    "I": "R221984", "II": "R221980", "III": "R221976", "IV": "R367963", "V": "R1606103",
+    "VI": "R1606101", "VII": "R1606102", "VIII": "R1606100", "IX": "R1552462", "X": "R1552463",
+    "XI": "R221998", "XII": "R221995", "XIII": "R1605916", "XIV": "R1606043", "XV": "R1606009",
+    "XVI": "R1552464", "XVIII": "R1550598", "XIX": "R1551290", "XX": "R1551291", "XXI": "R215618",
+    "XXII": "R215621", "XXIII": "R1550597",
+}
 
 TOL_ORSZAG = 0.004   # ~350 m: az ország képén (asztalon ~500 m/képpont) egy képpont alatt
 TOL_TO = 0.002
@@ -124,7 +134,9 @@ def megyehatarok(dl, orszag):
         egys[m] = unary_union([egys[m], g]).buffer(0)
         print(f"  {nev} → {m}")
     kulso = unary_union(list(egys.values())).boundary
-    hatar = unary_union([g.boundary for g in egys.values()]).difference(kulso.buffer(0.003))
+    # a Natural Earth országhatára az OSM-étől (amit az app rajzol) 1–2 km-re is
+    # eltér: a belső vonalak végét az OSM-határra vágjuk, különben átnyúlnak rajta
+    hatar = unary_union([g.boundary for g in egys.values()]).difference(kulso.buffer(0.003)).intersection(orszag)
     ki = []
     for v in vonalak(linemerge(vonalak(hatar))):
         v = v.simplify(TOL_ORSZAG)

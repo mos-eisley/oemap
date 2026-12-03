@@ -77,15 +77,26 @@ run("térképes választó", async ({ t, ctx, browser, base }) => {
      határon túlra eshet, ezért az arányt mérjük; a kerülethatárok
      Budapesten belül. */
   const O = hely.terkep.orszag, pontok = l => (l || []).flat();
-  const hanyadBent = (l, hatar) => { const p = pontok(l); return p.length ? p.filter(([x, y]) => hatar.some(g => bent(g, x, y))).length / p.length : 0; };
-  const vakAdat = { megye: (O.megyek || []).length, folyo: (O.folyok || []).length, to: (O.tavak || []).length,
-    ker: (hely.terkep.bp.keruletek || []).length,
-    folyoBent: +hanyadBent(O.folyok, O.hatar).toFixed(3), megyeBent: +hanyadBent(O.megyek, O.hatar).toFixed(3),
-    kerBent: +hanyadBent(hely.terkep.bp.keruletek, hely.terkep.bp.hatar).toFixed(3) };
-  t("a vaktérkép rétegei megvannak: megyehatár, folyó, tó (a Velencei-tóval), budapesti kerülethatár",
-    vakAdat.megye >= 30 && vakAdat.folyo >= 10 && vakAdat.to >= 4 && vakAdat.ker >= 20, JSON.stringify(vakAdat));
-  t("és a helyükön: a folyók és a megyehatárok az országban, a kerülethatárok Budapesten belül",
-    vakAdat.folyoBent > 0.97 && vakAdat.megyeBent > 0.97 && vakAdat.kerBent > 0.97, JSON.stringify(vakAdat));
+  /* A határtól mért legnagyobb kilógás méterben: a határfolyók (Mura, Dráva,
+     Ipoly) a határon futnak, a ~100 m-es kerekítés egy-egy pontjukat átviszi
+     rajta — az arány ezért félrevezető (97% körül billegett), a távolság nem. */
+  const kilog = (l, hatar) => { let m = 0;
+    for (const [x, y] of pontok(l)) { if (hatar.some(g => bent(g, x, y))) continue;
+      const c = Math.cos(y * Math.PI / 180); let d = Infinity;
+      for (const g of hatar) for (let i = 1; i < g.length; i++) { const [ax, ay] = g[i - 1], [bx, by] = g[i];
+        const ux = (bx - ax) * c, uy = by - ay, px = (x - ax) * c, py = y - ay, L = ux * ux + uy * uy;
+        const s = L ? Math.max(0, Math.min(1, (px * ux + py * uy) / L)) : 0;
+        d = Math.min(d, Math.hypot(px - s * ux, py - s * uy)); }
+      m = Math.max(m, d * 111320); }
+    return Math.round(m); };
+  const velence = (O.tavak || []).some(g => bent(g, 18.62, 47.22));
+  const vakAdat = { megye: (O.megyek || []).length, folyo: (O.folyok || []).length, to: (O.tavak || []).length, velence,
+    ker: (hely.terkep.bp.keruletek || []).length, folyoKilog: kilog(O.folyok, O.hatar), megyeKilog: kilog(O.megyek, O.hatar),
+    kerKilog: kilog(hely.terkep.bp.keruletek, hely.terkep.bp.hatar) };
+  t("a vaktérkép rétegei megvannak: megyehatár, folyó, tó (köztük a Velencei-tó), budapesti kerülethatár",
+    vakAdat.megye >= 30 && vakAdat.folyo >= 10 && vakAdat.to >= 4 && velence && vakAdat.ker >= 20, JSON.stringify(vakAdat));
+  t("és a helyükön: a folyók és a megyehatárok legfeljebb ~400 m-re lógnak ki az országból, a kerülethatárok ~50 m-re Budapestből",
+    vakAdat.folyoKilog <= 400 && vakAdat.megyeKilog <= 400 && vakAdat.ker && vakAdat.kerKilog <= 50, JSON.stringify(vakAdat));
   t("a Natural Earth (közkincs) forrásként is ki van írva az adatban", /Natural Earth/.test(hely.forras || ""), hely.forras);
 
   /* ---- a térkép földrajza, a kirajzolt képen ---- */
