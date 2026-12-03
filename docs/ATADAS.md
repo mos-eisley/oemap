@@ -63,7 +63,7 @@ adata — és a `PORTA` táblában a portája —, az megnyithatóvá válik.
   kilenc ház, amelynek az OSM-ben nincs körvonala (BA, BB, BF, OB, TA, TB,
   TN, TT, YC), a tervtári alaprajza körvonalával áll a térképen, a
   helyszínrajz szerinti helyen és irányban (ismert körvonalú házakon mérve
-  1–3 m, IoU 0,63–0,89). Jel maradt: TC (gyenge illesztés és kinyerés), FC,
+  0,8–3,2 m, IoU 0,63–0,89). Jel maradt: TC (gyenge illesztés és kinyerés), FC,
   FS, NA, NB (nincs helyszínrajzuk). A módszer és a mérés a CLAUDE.md „A
   tervtári tömeg” pontjában.
 - **Alapértelmezett épület** (`localStorage`): induláskor ez nyílik meg, a

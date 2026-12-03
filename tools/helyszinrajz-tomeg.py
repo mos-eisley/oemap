@@ -27,10 +27,11 @@ helyük és az irányuk a helyszínrajzokon. Ez az eszköz a kettőt köti össz
 
 **Mérve, ismert körvonalú házakon** (`--ellenorzes`: ugyanez az eljárás,
 az OSM-körvonallal összevetve, a lapot egy MÁSIK ház köti a valósághoz):
-OA IoU 0,88 (1,4 m), OC 0,87 (1,4 m), OD 0,69 (1,9 m; az alaprajz és az OSM
-itt 0,67-ig fedi egymást), FF 0,63 (3,2 m), FK 0,76 (2,7 m). A szög a
-`terv-illesztes.py` OSM-re illesztett szögétől 0,4–4,4°-ra van — vagy 180°-ra:
-egy közel szimmetrikus ház (OC, FK) megfordítva is ugyanúgy illik. A tömegen
+OA IoU 0,89 (a súlypont 0,8 m-re), OC 0,88 (1,1 m), OD 0,71 (1,0 m; az
+alaprajz és az OSM itt 0,67-ig fedi egymást), FF 0,63 (3,2 m), FK 0,77
+(2,6 m). A szög a `terv-illesztes.py` OSM-re illesztett szögétől 0,6–4,2°-ra
+van — vagy 180°-ra: egy közel szimmetrikus ház (OC, FK) megfordítva is
+ugyanúgy illik. A tömegen
 ez nem látszik, az alaprajz és a térkép átmenetén igen: ezért `terv` (az
 átmenet illesztése) csak ott készül, ahol a 20°-nál messzebbi második
 legjobb szög fedése a legjobbénak legfeljebb 75%-a. 85%-nál az FK

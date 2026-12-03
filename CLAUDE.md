@@ -250,7 +250,7 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
     BA, BB, BF mind a 401 falat kapta), velük a talp a komplexum lett volna.
   - **Mérve** (`--ellenorzes`, ugyanez az eljárás ismert körvonalú házakon,
     a lapot egy MÁSIK ház köti a valósághoz): az OSM-körvonallal IoU 0,63–0,89,
-    a súlypont 1–3 m-re. A szög egy közel szimmetrikus háznál (OC, FK)
+    a súlypont 0,8–3,2 m-re. A szög egy közel szimmetrikus háznál (OC, FK)
     180°-ot is tévedhet: a tömegen ez nem látszik, az alaprajz és a térkép
     átmenetén igen, ezért `terv` csak egyértelmű irányú háznál készül (a
     20°-nál messzebbi második legjobb szög fedése legfeljebb 75%) — a
