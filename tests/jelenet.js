@@ -143,16 +143,30 @@ run("jelenet", async ({ t, browser, base }) => {
     const reteg = c => { const u = h.querySelector("path." + c); if (!u) return null; const r = u.getBoundingClientRect();
       return { db: (u.getAttribute("d").match(/M/g) || []).length, op: +(u.style.opacity || 1),
                bent: r.right > H.left && r.left < H.right && r.bottom > H.top && r.top < H.bottom }; };
-    return { megye: reteg("jMegye"), folyo: reteg("jFolyo"), to: reteg("jTo"), ker: reteg("jKerulet") }; });
+    return { megye: reteg("jMegye"), folyo: reteg("jFolyo"), to: reteg("jTo"), ker: reteg("jKerulet"),
+             autop: reteg("jAutop"), fout: reteg("jFout"), vasut: reteg("jVasut"), mpp: Math.round(jelMpp()) }; });
   const vo = await vak();
   t("az ország képén a vaktérkép: megyehatárok, fő folyók és tavak, teljesen kirajzolva, a képen",
     vo.megye && vo.megye.db >= 30 && vo.megye.op > 0.95 && vo.megye.bent && vo.folyo && vo.folyo.db >= 10 && vo.folyo.op > 0.95
       && vo.to && vo.to.db >= 4 && !vo.ker, JSON.stringify(vo));
+  /* Élesben: „rakd rá a főutakat és a vasutat is”. Az autópályák és a fő
+     vasútvonalak az ország képén állnak; a főutak egy fokkal beljebb jönnek
+     elő — telefonon (390 képpontos ország) a megyékkel és folyókkal együtt
+     sűrű hálónak látszottak. */
+  t("az ország képén az autópályák és a fő vasútvonalak is kint vannak, a főutak telefonon még nem",
+    vo.autop && vo.autop.db >= 5 && vo.autop.op > 0.95 && vo.autop.bent && vo.vasut && vo.vasut.db >= 10 && vo.vasut.op > 0.95
+      && vo.vasut.bent && !vo.fout, JSON.stringify(vo));
+  await p.evaluate(() => { JEL.k *= 2; jelFrissit(); }); await nyugodt(p);
+  const vo2 = await vak();
+  t("egy fokkal beljebb a főutak is előjönnek, az autópályák és a vasút mellett",
+    vo2.fout && vo2.fout.db >= 20 && vo2.fout.op > 0.95 && vo2.fout.bent && vo2.autop && vo2.vasut && vo2.megye, JSON.stringify(vo2));
+  await p.evaluate(() => { JEL.k /= 2; jelFrissit(); }); await nyugodt(p);
 
   await p.click('#epvScene .jTel[data-epv="tel:Budapest"]'); await nyugodt(p); await p.waitForTimeout(150);
   const vb = await vak();
-  t("Budapest fölött a kerülethatárok állnak, az országos rétegek (megye, folyó) már nem",
-    vb.ker && vb.ker.db >= 20 && vb.ker.op > 0.9 && vb.ker.bent && !vb.megye && !vb.folyo, JSON.stringify(vb));
+  t("Budapest fölött a kerülethatárok állnak, az országos rétegek (megye, folyó, út, vasút) már nem",
+    vb.ker && vb.ker.db >= 20 && vb.ker.op > 0.9 && vb.ker.bent && !vb.megye && !vb.folyo && !vb.autop && !vb.fout && !vb.vasut,
+    JSON.stringify(vb));
   const b = await allapot(p);
   t("Budapest fölé érve a kamera megdől", b.dol > 10 && b.dol <= 52, String(b.dol));
   t("a nagyítás nőtt (kevesebb méter esik egy képpontra)", b.mpp < o.mpp / 10, `${o.mpp} → ${b.mpp}`);

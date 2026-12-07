@@ -23,7 +23,18 @@ fájlba, FELIRAT NÉLKÜL (ezért vak), a többi kulcshoz nem nyúl:
 - `orszag.tavak`: a Balaton, a Tisza-tó és a Fertő magyar része (Natural
   Earth), és a Velencei-tó (OSM: a Natural Earth-ben nincs benne, holott
   Székesfehérvár mellett ez az egyetlen tájékozódási pont).
+- `orszag.autopalyak`, `orszag.foutak`: az autópályák és a főutak (Natural
+  Earth „Major” és „Secondary Highway”), az országhatárra vágva.
+- `orszag.vasutak`: a vasúti fővonalak (Natural Earth, a 7-es rangig: a
+  Budapestről sugarasan induló vonalak és a fő keresztvonalak, ~2000 km). A
+  teljes hálózat ~7400 km, egy vaktérképnek az túl sűrű; a többvágányúság
+  jelölése Magyarországon üres, ezért a rang szűr.
 - `bp.keruletek`: a budapesti kerületek közti határok (OSM).
+
+Az utak és a vasút a Natural Earth-ből CSAK az ország képére valók: 1:10
+millióban egy út száz métereket–egy kilométert téved, egy város képén a
+házakon futna át. Városi léptékű út- és vasúthálózathoz OSM kellene (az
+Overpass API), az a fejlesztői környezetből 2026-12-ben nem volt elérhető.
 
 **Források.** A Natural Earth 1:10 milliós rétegei (közkincs, a
 natural-earth-vector repóból letöltve) az ország képére pontosak — egy
@@ -40,7 +51,7 @@ az eszköz ilyenkor egyre hosszabban vár, és a válaszokat eltárolja.
 kell. A koordináták fokban; az országos rétegek három tizedesre (~100 m), a
 kerületek és a Velencei-tó négyre (~10 m) kerekítve.
 """
-import argparse, hashlib, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import argparse, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from shapely.geometry import shape, Polygon, LineString, MultiLineString, mapping
 from shapely.ops import unary_union, linemerge
 
@@ -65,7 +76,9 @@ TOL_ORSZAG = 0.004   # ~350 m: az ország képén (asztalon ~500 m/képpont) egy
 TOL_TO = 0.002
 TOL_KERULET = 0.0003  # ~25 m: a város képén (10–20 m/képpont) egy-két képpont
 MIN_FOLYO = 0.08      # fokban: a határra vágott apró csonkok kimaradnak
-NE_FORRAS = "; a vaktérkép megye-, folyó- és tórétege: Natural Earth (közkincs)"
+NE_FORRAS = "; a vaktérkép megye-, folyó-, tó-, út- és vasútrétege: Natural Earth (közkincs)"
+NE_FORRAS_RE = r"; a vaktérkép [^;]*?: Natural Earth \(közkincs\)"
+VASUT_RANG = 7        # a Natural Earth vasútrangja (kisebb = fontosabb): 7-ig a fővonalak
 DUNA_NEVEK = {"Danube", "Donau", "Duna", "Soroksari Duna", "Soroksári-Duna"}
 NEM_FOLYO = {"Ferenc Csatorna"}   # csatorna, nem folyó: a vaktérképen nem szerepel
 
@@ -168,6 +181,14 @@ def folyok(dl, orszag, duna):
     return [[kerek(p, 3) for p in v.simplify(TOL_ORSZAG).coords] for v in vonalak(linemerge(ki))]
 
 
+def vonalreteg(dl, nev, orszag, jo):
+    """Egy Natural Earth vonalréteg az országhatárra vágva, összefűzve, egyszerűsítve."""
+    g = unary_union([shape(f["geometry"]).intersection(orszag) for f in dl.ne(nev)["features"]
+                     if f["geometry"] and jo(f["properties"]) and shape(f["geometry"]).intersects(orszag)])
+    return [[kerek(p, 3) for p in v.simplify(TOL_ORSZAG).coords]
+            for v in vonalak(linemerge(vonalak(g))) if v.length > 0.01]
+
+
 def tavak(dl, orszag):
     ki = []
     for fn, nevek in (("ne_10m_lakes", {"Lake Balaton"}), ("ne_10m_lakes_europe", {"Lake Tisza", "Neusiedlersee"})):
@@ -193,6 +214,10 @@ def main():
     print("folyók (Natural Earth):")
     M["orszag"]["folyok"] = folyok(dl, orszag, M["orszag"]["duna"])
     M["orszag"]["tavak"] = tavak(dl, orszag)
+    print("utak, vasút (Natural Earth):")
+    M["orszag"]["autopalyak"] = vonalreteg(dl, "ne_10m_roads", orszag, lambda p: p.get("type") == "Major Highway")
+    M["orszag"]["foutak"] = vonalreteg(dl, "ne_10m_roads", orszag, lambda p: p.get("type") == "Secondary Highway")
+    M["orszag"]["vasutak"] = vonalreteg(dl, "ne_10m_railroads", orszag, lambda p: (p.get("scalerank") or 99) <= VASUT_RANG)
 
     if OSM:
         # TELJES részletességgel kérjük, és mi egyszerűsítünk az egyesítés UTÁN: a
@@ -224,8 +249,9 @@ def main():
     print(f"megyehatár {len(M['orszag']['megyek'])} vonal, {pont(M['orszag']['megyek'])} pont; "
           f"folyó {len(M['orszag']['folyok'])} vonal, {pont(M['orszag']['folyok'])} pont; "
           f"tó {len(M['orszag']['tavak'])}, {pont(M['orszag']['tavak'])} pont; "
-          f"kerülethatár {pont(M['bp'].get('keruletek', []))} pont")
-    if NE_FORRAS not in H.get("forras", ""): H["forras"] = H.get("forras", "") + NE_FORRAS
+          f"kerülethatár {pont(M['bp'].get('keruletek', []))} pont; "
+          f"autópálya {pont(M['orszag']['autopalyak'])}, főút {pont(M['orszag']['foutak'])}, vasút {pont(M['orszag']['vasutak'])} pont")
+    H["forras"] = re.sub(NE_FORRAS_RE, "", H.get("forras", "")) + NE_FORRAS
     # ugyanabban az alakban, ahogy a helyek.py és a többi eszköz írja: a diff csak a rétegeké
     with open(a.helyek, "w", encoding="utf-8") as f:
         json.dump(H, f, ensure_ascii=False, separators=(",", ":"))

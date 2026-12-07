@@ -97,6 +97,13 @@ run("térképes választó", async ({ t, ctx, browser, base }) => {
     vakAdat.megye >= 30 && vakAdat.folyo >= 10 && vakAdat.to >= 4 && velence && vakAdat.ker >= 20, JSON.stringify(vakAdat));
   t("és a helyükön: a folyók és a megyehatárok legfeljebb ~400 m-re lógnak ki az országból, a kerülethatárok ~50 m-re Budapestből",
     vakAdat.folyoKilog <= 400 && vakAdat.megyeKilog <= 400 && vakAdat.ker && vakAdat.kerKilog <= 50, JSON.stringify(vakAdat));
+  /* Az utak és a vasút (Natural Earth 1:10 millió) is az országra vágva:
+     autópálya, főút és a fő vasútvonalak (scalerank ≤ 7). */
+  const utAdat = { autop: (O.autopalyak || []).length, fout: (O.foutak || []).length, vasut: (O.vasutak || []).length,
+    autopKilog: kilog(O.autopalyak, O.hatar), foutKilog: kilog(O.foutak, O.hatar), vasutKilog: kilog(O.vasutak, O.hatar) };
+  t("az utak és a vasút is megvannak (autópálya, főút, vasútvonal), és legfeljebb ~400 m-re lógnak ki az országból",
+    utAdat.autop >= 5 && utAdat.fout >= 20 && utAdat.vasut >= 10
+      && utAdat.autopKilog <= 400 && utAdat.foutKilog <= 400 && utAdat.vasutKilog <= 400, JSON.stringify(utAdat));
   t("a Natural Earth (közkincs) forrásként is ki van írva az adatban", /Natural Earth/.test(hely.forras || ""), hely.forras);
 
   /* ---- a térkép földrajza, a kirajzolt képen ---- */
