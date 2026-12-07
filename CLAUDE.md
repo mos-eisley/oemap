@@ -373,7 +373,11 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
     kívüli vonal nem kerül bele. Mérve (telefonprofil, négyszer lassított
     CPU, `jelFrissit()` mediánja, három kör): az ország képén 5,3–9,1 →
     8,9–9,3 ms, Budapest fölött a kerülethatárokkal 13,9–17,7 → 15,3–20,5 ms
-    — a futások közti szórás nagyságrendje.
+    — a futások közti szórás nagyságrendje. Az utak és a vasút (~1000 pont)
+    ugyanígy mérve, hat kör mediánja (egy terheltebb gépen, ezért nagyobbak
+    az abszolút számok): az ország képén 15,9 → 15,3 ms, egy fokkal beljebb,
+    a főutakkal 18,9 → 20,1 ms, Budapest fölött (ahol nincsenek kirajzolva)
+    29,9 → 32,7 ms — mind a körök közti szóráson (13–38 ms) belül.
   - **A Nominatim a megosztott kimenő címekről gyakran 629-cel** (túl sok
     kérés) felel: az eszköz egyre hosszabban vár, és minden választ eltesz
     (`--cache`), így egy félbeszakadt futás folytatható.
