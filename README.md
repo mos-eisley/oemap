@@ -68,7 +68,11 @@ odarepül. Az épületek helye az
 OpenStreetMapből jön (© OpenStreetMap-közreműködők, ODbL), a közös telken
 állóknál a Tervtár helyszínrajzaiból számolva; hét épületnek (FA, FB, KM, SA,
 SB, SC, UV) nincs helye a térképen — a nyilvántartásban címük sincs —, ezek a
-listában „Hely nélkül” alatt állnak.
+listában „Hely nélkül” alatt állnak. A térkép alatta egy letisztult, felirat
+nélküli **vaktérkép**: az ország képén a megyehatárok, a fő folyók és a tavak
+(Natural Earth, közkincs), Budapest fölött a kerülethatárok, Székesfehérvár
+mellett a Velencei-tó. A panel a térképet követi: ha a képet kézzel egy másik
+városra viszed, a panel annak a listájára vált.
 
 **Alapértelmezett épület.** Egy megnyitható épület adatlapján „Legyen ez az alapértelmezett”:
 onnantól az app ezzel indul, és a fejléc házikója bárhonnan visszavisz rá. A

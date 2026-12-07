@@ -133,7 +133,26 @@ run("jelenet", async ({ t, browser, base }) => {
   await p.evaluate(() => { JEL.k /= 2; jelFrissit(); }); await nyugodt(p);
   t("az ország fölött a kép felülnézet (a ferde országtérkép értelmetlen)", o.dol === 0, String(o.dol));
 
+  /* ---- a vaktérkép (tools/vakterkep.py) ----
+     Élesben: „jó lenne, ha fent lennének a folyók, megyehatárok, ilyesmi; egy
+     letisztult vaktérkép legyen, Budapestről is”. Az ország képén a
+     megyehatárok, a fő folyók és a tavak; Budapest fölött a kerülethatárok.
+     Az országos rétegek (Natural Earth, 1:10 millió) városi nagyításon
+     kilométereket tévednének: ott már nem állhatnak a képen. */
+  const vak = () => p.evaluate(() => { const h = document.getElementById("epvScene"), H = h.getBoundingClientRect();
+    const reteg = c => { const u = h.querySelector("path." + c); if (!u) return null; const r = u.getBoundingClientRect();
+      return { db: (u.getAttribute("d").match(/M/g) || []).length, op: +(u.style.opacity || 1),
+               bent: r.right > H.left && r.left < H.right && r.bottom > H.top && r.top < H.bottom }; };
+    return { megye: reteg("jMegye"), folyo: reteg("jFolyo"), to: reteg("jTo"), ker: reteg("jKerulet") }; });
+  const vo = await vak();
+  t("az ország képén a vaktérkép: megyehatárok, fő folyók és tavak, teljesen kirajzolva, a képen",
+    vo.megye && vo.megye.db >= 30 && vo.megye.op > 0.95 && vo.megye.bent && vo.folyo && vo.folyo.db >= 10 && vo.folyo.op > 0.95
+      && vo.to && vo.to.db >= 4 && !vo.ker, JSON.stringify(vo));
+
   await p.click('#epvScene .jTel[data-epv="tel:Budapest"]'); await nyugodt(p); await p.waitForTimeout(150);
+  const vb = await vak();
+  t("Budapest fölött a kerülethatárok állnak, az országos rétegek (megye, folyó) már nem",
+    vb.ker && vb.ker.db >= 20 && vb.ker.op > 0.9 && vb.ker.bent && !vb.megye && !vb.folyo, JSON.stringify(vb));
   const b = await allapot(p);
   t("Budapest fölé érve a kamera megdől", b.dol > 10 && b.dol <= 52, String(b.dol));
   t("a nagyítás nőtt (kevesebb méter esik egy képpontra)", b.mpp < o.mpp / 10, `${o.mpp} → ${b.mpp}`);

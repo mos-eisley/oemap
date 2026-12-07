@@ -72,6 +72,32 @@ run("térképes választó", async ({ t, ctx, browser, base }) => {
   t("és mindegyik a saját települése határán belül áll", !kint.length, kint.map(e => e.kod).join(", "));
   t("és az ország határán belül", cimes.every(e => hely.terkep.orszag.hatar.some(g => bent(g, hely.epuletek[e.kod].lon, hely.epuletek[e.kod].lat))));
   t("a forrás (ODbL) ki van írva az adatban", /OpenStreetMap/.test(hely.forras || ""), hely.forras);
+  /* A vaktérkép rétegei (tools/vakterkep.py): megvannak, és a helyükön. A
+     folyók az országhatárra vágva — a kerekítés (~100 m) miatt egy-egy pont a
+     határon túlra eshet, ezért az arányt mérjük; a kerülethatárok
+     Budapesten belül. */
+  const O = hely.terkep.orszag, pontok = l => (l || []).flat();
+  /* A határtól mért legnagyobb kilógás méterben: a határfolyók (Mura, Dráva,
+     Ipoly) a határon futnak, a ~100 m-es kerekítés egy-egy pontjukat átviszi
+     rajta — az arány ezért félrevezető (97% körül billegett), a távolság nem. */
+  const kilog = (l, hatar) => { let m = 0;
+    for (const [x, y] of pontok(l)) { if (hatar.some(g => bent(g, x, y))) continue;
+      const c = Math.cos(y * Math.PI / 180); let d = Infinity;
+      for (const g of hatar) for (let i = 1; i < g.length; i++) { const [ax, ay] = g[i - 1], [bx, by] = g[i];
+        const ux = (bx - ax) * c, uy = by - ay, px = (x - ax) * c, py = y - ay, L = ux * ux + uy * uy;
+        const s = L ? Math.max(0, Math.min(1, (px * ux + py * uy) / L)) : 0;
+        d = Math.min(d, Math.hypot(px - s * ux, py - s * uy)); }
+      m = Math.max(m, d * 111320); }
+    return Math.round(m); };
+  const velence = (O.tavak || []).some(g => bent(g, 18.62, 47.22));
+  const vakAdat = { megye: (O.megyek || []).length, folyo: (O.folyok || []).length, to: (O.tavak || []).length, velence,
+    ker: (hely.terkep.bp.keruletek || []).length, folyoKilog: kilog(O.folyok, O.hatar), megyeKilog: kilog(O.megyek, O.hatar),
+    kerKilog: kilog(hely.terkep.bp.keruletek, hely.terkep.bp.hatar) };
+  t("a vaktérkép rétegei megvannak: megyehatár, folyó, tó (köztük a Velencei-tó), budapesti kerülethatár",
+    vakAdat.megye >= 30 && vakAdat.folyo >= 10 && vakAdat.to >= 4 && velence && vakAdat.ker >= 20, JSON.stringify(vakAdat));
+  t("és a helyükön: a folyók és a megyehatárok legfeljebb ~400 m-re lógnak ki az országból, a kerülethatárok ~50 m-re Budapestből",
+    vakAdat.folyoKilog <= 400 && vakAdat.megyeKilog <= 400 && vakAdat.ker && vakAdat.kerKilog <= 50, JSON.stringify(vakAdat));
+  t("a Natural Earth (közkincs) forrásként is ki van írva az adatban", /Natural Earth/.test(hely.forras || ""), hely.forras);
 
   /* ---- a térkép földrajza, a kirajzolt képen ---- */
   const p = await open(ctx, base, { settle: 600 });
@@ -138,6 +164,69 @@ run("térképes választó", async ({ t, ctx, browser, base }) => {
   t("a térkép az épület fölé repülve (az alaprajz állására fordulva, felülnézetben) adja át a képet az alaprajznak",
     !vegen.lat && vegen.stage === "visible" && vegen.dol === 0 && szogEl(vegen.rot, hely.epuletek.OD.terv.r) < 0.5, JSON.stringify(vegen));
   await p.close();
+
+  /* ---- a település nézete a campusoké, és a panel a térképet követi ----
+     Élesben: „a székesfehérvári telephely nem adaptív” — a város épületei 2
+     km-en belül állnak, a befoglalójukra illesztve a kamera 1–4 m/képpontra,
+     a valódi házak lépcsőjére állt be, és a campusok modellje helyett apró,
+     szétszórt házak álltak egy üres képen. És mellette a panel egy budapesti
+     ház (KP) adatlapját mutatta: a kamerát kézzel vitték át. */
+  for (const [nev, opts] of [["telefonon", PHONE], ["asztalon", { ...DESKTOP, viewport: { width: 1915, height: 945 } }]]) {
+    const cf = await browser.newContext(opts);
+    const pf = await open(cf, base, { settle: 600 });
+    await pf.waitForFunction(() => typeof HELYEK !== "undefined" && HELYEK && EPULETEK, null, { timeout: 10000 });
+    await nyit(pf); await lap(pf, "full");
+    await pf.click('#epvlist [data-epv="tel:Székesfehérvár"]'); await lap(pf, "mid"); await nyugodt(pf); await pf.waitForTimeout(300);
+    const fv = await pf.evaluate(() => ({ mpp: jelMpp(), morph0: JEL_MORPH0,
+      csop: [...document.querySelectorAll("#epvScene .jTel.csop")].filter(b => !b.dataset.halv).map(b => b.dataset.epv).sort() }));
+    t(`Székesfehérvár városnézete ${nev} a campusok modelljét mutatja (nem a valódi házak lépcsője), mindkettő megnevezve`,
+      fv.mpp >= fv.morph0 * 0.999 && fv.csop.join() === "csop:FC,csop:FG", JSON.stringify(fv));
+    await pf.close(); await cf.close();
+  }
+  {
+    const ck = await browser.newContext({ ...DESKTOP, viewport: { width: 1600, height: 900 } });
+    const pk = await open(ck, base, { settle: 600 });
+    await pk.waitForFunction(() => typeof HELYEK !== "undefined" && HELYEK && EPULETEK, null, { timeout: 10000 });
+    await nyit(pk);
+    await pk.click('#epvlist [data-epv="tel:Budapest"]'); await nyugodt(pk);
+    await pk.evaluate(() => epvLep({ tel: "Budapest", kod: "KP" })); await pk.waitForTimeout(100);
+    const allas = () => pk.evaluate(() => ({ kod: EPV.kod, tel: EPV.tel, cim: ($("epvCim") || {}).textContent, mpp: Math.round(jelMpp()) }));
+    const sc = await pk.$eval("#epvScene", e => { const r = e.getBoundingClientRect(); return [r.left + r.width * 0.6, r.top + r.height / 2]; });
+    // a képen belüli húzás (Budapesten marad): az adatlap marad
+    await pk.mouse.move(sc[0], sc[1]); await pk.mouse.down(); await pk.mouse.move(sc[0] + 120, sc[1] + 40, { steps: 8 }); await pk.mouse.up();
+    await pk.waitForTimeout(700);
+    const huzva = await allas();
+    t("a térképet Budapesten belül húzva a KP adatlapja marad", huzva.kod === "KP", JSON.stringify(huzva));
+    // görgővel ki az ország képéig: ott nincs „melyik város”, az adatlap marad
+    for (let i = 0; i < 40; i++) { await pk.mouse.move(sc[0], sc[1]); await pk.mouse.wheel(0, 240); await pk.waitForTimeout(30); }
+    await nyugodt(pk); await pk.waitForTimeout(700);
+    const orsz = await allas();
+    t("az ország képéig kicsinyítve az adatlap marad", orsz.kod === "KP" && orsz.mpp > 300, JSON.stringify(orsz));
+    // és Székesfehérvár fölött vissza befelé: a panel a térképet követi
+    const fp = await pk.evaluate(() => { const m = HELYEK.terkep.fehervar.hatar[0]; let x = 0, y = 0; for (const [lo, la] of m) { x += lo; y += la; }
+      const w = JELVET.p(x / m.length, y / m.length), s = jelKam().p(w[0], w[1], 0), r = $("epvScene").getBoundingClientRect(); return [r.left + s[0], r.top + s[1]]; });
+    for (let i = 0; i < 30; i++) { await pk.mouse.move(fp[0], fp[1]); await pk.mouse.wheel(0, -240); await pk.waitForTimeout(30); }
+    await nyugodt(pk); await pk.waitForTimeout(700);
+    const fehe = await allas();
+    t("kézzel Székesfehérvár fölé víve a panel annak a listájára vált (nem marad a budapesti KP adatlapján)",
+      fehe.kod === null && fehe.tel === "Székesfehérvár" && fehe.cim === "Székesfehérvár" && fehe.mpp <= 300, JSON.stringify(fehe));
+    /* A városnézet léptékén is: a KÉP KÖZEPE dönt, nem egy sarka. Egy korábbi
+       változat a kép bal felső sarkát nézte — mély nagyításon az is a városban
+       volt, 10 m/képponton asztalon már nem, és a panel Budapestnél maradt. */
+    await pk.setViewportSize({ width: 1915, height: 945 });
+    await pk.evaluate(() => epvLep({ tel: "Budapest", csop: null, kod: "KP" }));
+    await pk.evaluate(() => epvOda("tel", "Székesfehérvár")); await nyugodt(pk); await pk.waitForTimeout(700);
+    const fv10 = await allas();
+    t("a városnézet léptékén (10 m/képpont, nagy asztali ablak) is Székesfehérvár listájára vált",
+      fv10.tel === "Székesfehérvár" && fv10.kod === null && fv10.mpp >= 10, JSON.stringify(fv10));
+    // a „Hely nélkül” lista nem térképes: Budapest fölé repülve is az marad
+    await pk.evaluate(() => epvLep({ tel: "", csop: null, kod: null }));
+    await pk.evaluate(() => epvOda("tel", "Budapest")); await nyugodt(pk); await pk.waitForTimeout(700);
+    const hn = await allas();
+    t("a „Hely nélkül” lista a térkép mozgásától nem vált", hn.tel === "", JSON.stringify(hn));
+    t("a követés közben nincs JS hiba", pk.jsErrors.length === 0, pk.jsErrors.join(" | "));
+    await pk.close(); await ck.close();
+  }
 
   /* ---- egy ablak: az épületből kifelé a térkép, a térképről befelé az épület ----
      Élesben a felugró választót „borzalmasnak” találták: a kérés egy homogén
