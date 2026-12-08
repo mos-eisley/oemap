@@ -66,6 +66,11 @@ adata — és a `PORTA` táblában a portája —, az megnyithatóvá válik.
   modelljével nyílik (előtte a valódi házak lépcsőjére állt be), és a panel
   a térképet követi. Részletek a CLAUDE.md „A vaktérkép” és „A település
   nézete a CSOPORTOK lépcsője” pontjában.
+- **Utak és vasút az ország képén** (2026-12-07, `tools/vakterkep.py`):
+  autópálya, főút és a fő vasútvonalak (Natural Earth), az országos
+  rétegekkel együtt halványulnak el a település felé. Városi léptékű út és
+  vasút OSM-ből (Overpass) jöhetne, de az innen nem volt elérhető (a kimenő
+  proxy bontotta a kapcsolatot) — ez a következő lépés, ha elérhető lesz.
 - **Tömeg a helyszínrajzokból** (2026-12-03, `tools/helyszinrajz-tomeg.py`):
   kilenc ház, amelynek az OSM-ben nincs körvonala (BA, BB, BF, OB, TA, TB,
   TN, TT, YC), a tervtári alaprajza körvonalával áll a térképen, a
@@ -165,7 +170,7 @@ visszarontva a teszt elbukik); az eszközök javítása nem, lásd a pont végé
 | 34 épület helye | `forras/kivonat/helyszinrajz.json` | 18 helyszínrajz |
 | 32 épület földrajzi helye, a választó térképei | `data/helyek.json` | OSM (Nominatim) + a helyszínrajzok eltolása |
 | 27 épület körvonala (9 tervtári) | `data/helyek.json` `kontur` | OSM, illetve tervlap + helyszínrajz |
-| vaktérkép: megye, folyó, tó, budapesti kerület | `data/helyek.json` `terkep` | Natural Earth (közkincs), OSM (Nominatim) |
+| vaktérkép: megye, folyó, tó, út, vasút, budapesti kerület | `data/helyek.json` `terkep` | Natural Earth (közkincs), OSM (Nominatim) |
 
 **Eszközök** (`tools/`, mind dokumentált docstringgel):
 
@@ -178,7 +183,7 @@ visszarontva a teszt elbukik); az eszközök javítása nem, lásd a pont végé
   gyorsítótárazza, és a Nominatim szabálya szerint másodpercenként legfeljebb
   egyszer kérdez
 - `vakterkep.py` — a választó térképének vaktérképe (megye, folyó, tó,
-  budapesti kerület); a `helyek.py` után futtatandó, a többi kulcshoz nem nyúl
+  autópálya, főút, vasút, budapesti kerület); a `helyek.py` után futtatandó, a többi kulcshoz nem nyúl
 - `helyszinrajz-tomeg.py` — az OSM-ben körvonal nélküli házak tömege: a
   tervtári alaprajz körvonala a helyszínrajzra illesztve (`helyek.py` után,
   `terv-illesztes.py` előtt futtatandó)

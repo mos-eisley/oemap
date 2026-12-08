@@ -678,6 +678,13 @@ button{cursor:pointer;background:none;border:0}
 .jFolyo{fill:none;stroke:#a6cbea;stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round;
   vector-effect:non-scaling-stroke}
 .jTo{fill:#a6cbea;stroke:#a6cbea;stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+/* Közlekedés: az út meleg, tompa narancs (az autópálya erősebb és
+   vastagabb), a vasút a tinta színéből kevert, szaggatott vonal — a
+   térképek megszokott jele, és így a tömör szürke megyehatártól is elválik. */
+.jAutop,.jFout,.jVasut{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.jAutop{stroke:#e0895a}
+.jFout{stroke:#ebb48a}
+.jVasut{stroke:var(--muted);stroke:color-mix(in srgb,var(--ink) 48%,var(--surface));stroke-dasharray:5 2.5;stroke-linecap:butt}
 /* A ház tömegének oldallapjai a saját fényüket kapják (--f a normálisból).
    A keverékek az --ink felől: sötét témában a 3–8%-os árnyalat alig vált el
    a háttértől, és az alaprajz nélküli házak szinte eltűntek a képről. */
@@ -4167,6 +4174,7 @@ const JEL_MPP_NEV = 15;
 /* A lépcsők határa nem éles (lásd jelRajz, „Átmenetek”): */
 const JEL_VT0 = 230;            // a települések modellje eddig tűnik át a csoportokéba (JEL_MPP_VAROS-tól)
 const JEL_KER_MPP = 80;         // a budapesti kerülethatárok eddigre jönnek elő (JEL_MPP_VAROS-tól)
+const JEL_FOUT_MPP0 = 1200, JEL_FOUT_MPP1 = 800;  // a főutak e kettő közt úsznak be (telefonon az ország képén még nem)
 const JEL_MORPH0 = 10;          // innen tűnik át a csoport kis mása a valódi házakba…
 const JEL_MORPH1 = 5;           // …és eddigre csak a házak állnak
 const JEL_GORGO_TAU = 70;       // ms: a görgős és a gombos nagyítás simítása
@@ -4347,6 +4355,21 @@ function jelRajz(){
   if(mpp<=JEL_MPP_VAROS) for(const kulcs of ["bp","fehervar","nagymaros"]){
     const m=M[kulcs]; if(!m) continue;
     for(const g of m.sziget||[]) svg+=`<path class="jSziget" d="${vilagUt(g,1)}"/>`;
+  }
+  /* 3. réteg: a közlekedés — vasúti fővonalak, főutak, autópályák (Natural
+     Earth). A víz FÖLÉ kerül, hogy a hídnál az út fusson át a Dunán, ne a
+     folyó vágja el. Mint a megye: 1:10 millióban egy út száz métereket
+     téved, a város képén a házakon futna át — ezért csak az ország képén áll,
+     a település felé elhalványul. A vastagság a léptékből, mint a folyóé. */
+  if(orszOp>0.01){
+    const v=Math.max(0.6,Math.min(1,650/mpp)), op=`opacity:${orszOp.toFixed(2)};`;
+    /* A főutak egy fokkal később jönnek: telefonon (az ország ~1450 m/képpont,
+       390 képpont széles) a megyékkel, folyókkal, autópályákkal és a vasúttal
+       együtt sűrű hálónak látszottak; asztalon (~500) az ország képén is ott vannak. */
+    const foOp=orszOp*sima((lg(JEL_FOUT_MPP0)-lg(mpp))/(lg(JEL_FOUT_MPP0)-lg(JEL_FOUT_MPP1)));
+    svg+=retegUt(M.orszag.vasutak,0,"jVasut",op+`stroke-width:${(1.1*v).toFixed(2)}px`);
+    if(foOp>0.01) svg+=retegUt(M.orszag.foutak,0,"jFout",`opacity:${foOp.toFixed(2)};stroke-width:${(1*v).toFixed(2)}px`);
+    svg+=retegUt(M.orszag.autopalyak,0,"jAutop",op+`stroke-width:${(1.8*v).toFixed(2)}px`);
   }
 
   /* Átmenetek. A lépcsők közt a kép nem cserélődik egy csapásra (élesben:
