@@ -681,10 +681,10 @@ button{cursor:pointer;background:none;border:0}
 /* Közlekedés: az út meleg, tompa narancs (az autópálya erősebb és
    vastagabb), a vasút a tinta színéből kevert, szaggatott vonal — a
    térképek megszokott jele, és így a tömör szürke megyehatártól is elválik. */
-.jAutop,.jFout,.jVasut{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.jAutop{stroke:#e0895a}
-.jFout{stroke:#ebb48a}
-.jVasut{stroke:var(--muted);stroke:color-mix(in srgb,var(--ink) 48%,var(--surface));stroke-dasharray:5 2.5;stroke-linecap:butt}
+.jAutop,.jFout,.jVasut,.jVAutop,.jVFout,.jVVasut{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.jAutop,.jVAutop{stroke:#e0895a}
+.jFout,.jVFout{stroke:#ebb48a}
+.jVasut,.jVVasut{stroke:var(--muted);stroke:color-mix(in srgb,var(--ink) 48%,var(--surface));stroke-dasharray:5 2.5;stroke-linecap:butt}
 /* A ház tömegének oldallapjai a saját fényüket kapják (--f a normálisból).
    A keverékek az --ink felől: sötét témában a 3–8%-os árnyalat alig vált el
    a háttértől, és az alaprajz nélküli házak szinte eltűntek a képről. */
@@ -4370,6 +4370,19 @@ function jelRajz(){
     svg+=retegUt(M.orszag.vasutak,0,"jVasut",op+`stroke-width:${(1.1*v).toFixed(2)}px`);
     if(foOp>0.01) svg+=retegUt(M.orszag.foutak,0,"jFout",`opacity:${foOp.toFixed(2)};stroke-width:${(1*v).toFixed(2)}px`);
     svg+=retegUt(M.orszag.autopalyak,0,"jAutop",op+`stroke-width:${(1.8*v).toFixed(2)}px`);
+  }
+  /* A városoké az OSM-ből (Overpass): ugyanott úsznak be, ahol az országos
+     vonalak kiúsznak, és a házak lépcsőjéig maradnak — ott a ház melletti
+     út (a Bécsi út az OA előtt) a legjobb tájékozódási pont. A vastagság a
+     valódi szélesség felé nő (autópálya ~20 m, főút ~12 m), de egy-két
+     képpont alá nem megy, különben a város képén eltűnne. */
+  const varOp=1-orszOp;
+  if(varOp>0.01) for(const kulcs of ["bp","fehervar","nagymaros"]){
+    const m=M[kulcs]; if(!m||!m.autopalyak) continue;
+    const op=`opacity:${varOp.toFixed(2)};`, sz=(a,b,c)=>Math.max(a,Math.min(b,c/mpp)).toFixed(2);
+    svg+=retegUt(m.vasutak,0,"jVVasut",op+`stroke-width:${sz(1.1,3,5)}px`);
+    svg+=retegUt(m.foutak,0,"jVFout",op+`stroke-width:${sz(1.2,7,12)}px`);
+    svg+=retegUt(m.autopalyak,0,"jVAutop",op+`stroke-width:${sz(2,10,20)}px`);
   }
 
   /* Átmenetek. A lépcsők közt a kép nem cserélődik egy csapásra (élesben:
