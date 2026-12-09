@@ -30,11 +30,22 @@ fájlba, FELIRAT NÉLKÜL (ezért vak), a többi kulcshoz nem nyúl:
   teljes hálózat ~7400 km, egy vaktérképnek az túl sűrű; a többvágányúság
   jelölése Magyarországon üres, ezért a rang szűr.
 - `bp.keruletek`: a budapesti kerületek közti határok (OSM).
+- `<település>.autopalyak`, `.foutak`, `.vasutak`: a három település
+  (Budapest, Székesfehérvár, Nagymaros) saját úthálózata és vasútja az
+  OSM-ből (Overpass), a település határára vágva: autópálya és gyorsút
+  (`motorway`, `trunk`), főút (`primary`; a kisebb városokban a `secondary`
+  is), vasút és HÉV (`railway=rail`, `light_rail`, mellékvágány nélkül).
 
 Az utak és a vasút a Natural Earth-ből CSAK az ország képére valók: 1:10
 millióban egy út száz métereket–egy kilométert téved, egy város képén a
-házakon futna át. Városi léptékű út- és vasúthálózathoz OSM kellene (az
-Overpass API), az a fejlesztői környezetből 2026-12-ben nem volt elérhető.
+házakon futna át. A városi léptékhez ezért az OSM-hálózat kell.
+
+**Overpass.** A lekérdezést az `OVERPASS` címek közül az első válaszoló
+kapja. Ha egyik sem érhető el (2026-12-ben a fejlesztői környezet kimenő
+proxyja az `overpass-api.de` kapcsolatát menet közben bontotta), a
+`--overpass-szkript <könyvtár>` kiír egy curl-szkriptet: egy olyan gépen
+futtatva, ahonnan az Overpass elérhető, a válaszok pontosan azokkal a
+nevekkel kerülnek a könyvtárba, amelyeket a `--cache` vár.
 
 **Források.** A Natural Earth 1:10 milliós rétegei (közkincs, a
 natural-earth-vector repóból letöltve) az ország képére pontosak — egy
@@ -75,10 +86,21 @@ OSM = {
 TOL_ORSZAG = 0.004   # ~350 m: az ország képén (asztalon ~500 m/képpont) egy képpont alatt
 TOL_TO = 0.002
 TOL_KERULET = 0.0003  # ~25 m: a város képén (10–20 m/képpont) egy-két képpont
+TOL_VAROS = 0.0001    # ~8–11 m: a városi utak a házak lépcsőjén (5 m/képpont alatt) is a helyükön
+MIN_VAROS = 0.001     # ~100 m: a határra vágott csonkok kimaradnak
 MIN_FOLYO = 0.08      # fokban: a határra vágott apró csonkok kimaradnak
 NE_FORRAS = "; a vaktérkép megye-, folyó-, tó-, út- és vasútrétege: Natural Earth (közkincs)"
 NE_FORRAS_RE = r"; a vaktérkép [^;]*?: Natural Earth \(közkincs\)"
 VASUT_RANG = 7        # a Natural Earth vasútrangja (kisebb = fontosabb): 7-ig a fővonalak
+OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter")
+# település → (autópálya-osztályok, főút-osztályok). Budapesten a secondary
+# már sűrű háló volna (a kerületek gyűjtőútjai), a kisebb városokban viszont
+# épp az a fő út.
+VAROS_UTAK = {"bp": ("motorway|trunk", "primary"), "fehervar": ("motorway|trunk", "primary|secondary"),
+              "nagymaros": ("motorway|trunk", "primary|secondary")}
+VASUT_OSM = "rail|light_rail"   # a HÉV light_rail; a villamos és a metró nem (sűrű, illetve föld alatti)
+OSM_FORRAS = "; a városok úthálózata és vasútja: OpenStreetMap (Overpass)"
 DUNA_NEVEK = {"Danube", "Donau", "Duna", "Soroksari Duna", "Soroksári-Duna"}
 NEM_FOLYO = {"Ferenc Csatorna"}   # csatorna, nem folyó: a vaktérképen nem szerepel
 
@@ -118,6 +140,28 @@ class Letolto:
         if f and os.path.exists(f): return json.load(open(f))
         with urllib.request.urlopen(urllib.request.Request(NE + nev + ".geojson", headers={"User-Agent": UA}), timeout=300) as r:
             d = json.load(r)
+        if f: json.dump(d, open(f, "w"))
+        return d
+
+    @staticmethod
+    def overpass_nev(kulcs, q):
+        return f"overpass-{kulcs}-{hashlib.sha1(q.encode()).hexdigest()[:12]}.json"
+
+    def overpass(self, kulcs, q):
+        f = os.path.join(self.cache, self.overpass_nev(kulcs, q)) if self.cache else None
+        if f and os.path.exists(f): return json.load(open(f))
+        hibak = []
+        for url in OVERPASS:
+            try:
+                req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": q}).encode(), headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=600) as r:
+                    d = json.load(r)
+                break
+            except (urllib.error.URLError, OSError, ValueError) as e:
+                hibak.append(f"{url}: {e}")
+        else:
+            raise SystemExit("az Overpass nem érhető el (" + "; ".join(hibak) + ");\n"
+                             "a --overpass-szkript kiírja a letöltést egy másik gépre")
         if f: json.dump(d, open(f, "w"))
         return d
 
@@ -199,13 +243,55 @@ def tavak(dl, orszag):
     return ki
 
 
+def varos_lekerdezes(M, kulcs):
+    """A település befoglalójára (kis ráhagyással) az utak és a vasút; a
+    határra vágás utána, a geometrián."""
+    xs = [p[0] for g in M[kulcs]["hatar"] for p in g]; ys = [p[1] for g in M[kulcs]["hatar"] for p in g]
+    bb = f"{min(ys) - 0.005:.4f},{min(xs) - 0.005:.4f},{max(ys) + 0.005:.4f},{max(xs) + 0.005:.4f}"
+    nagy, kozep = VAROS_UTAK[kulcs]
+    return (f'[out:json][timeout:300];(way["highway"~"^({nagy}|{kozep})$"]({bb});'
+            f'way["railway"~"^({VASUT_OSM})$"][!"service"]({bb}););out geom;')
+
+
+def varosi_reteg(elemek, hatar, jo):
+    g = unary_union([LineString([(n["lon"], n["lat"]) for n in e["geometry"]]) for e in elemek
+                     if e.get("type") == "way" and len(e.get("geometry") or []) >= 2 and jo(e.get("tags") or {})])
+    return [[kerek(p, 4) for p in v.simplify(TOL_VAROS).coords]
+            for v in vonalak(linemerge(vonalak(g.intersection(hatar)))) if v.length > MIN_VAROS]
+
+
+def varosi_utak(dl, M):
+    for kulcs, (nagy, kozep) in VAROS_UTAK.items():
+        if kulcs not in M: continue
+        el = dl.overpass(kulcs, varos_lekerdezes(M, kulcs))["elements"]
+        hatar = unary_union([Polygon(g).buffer(0) for g in M[kulcs]["hatar"]])
+        hw = lambda t, minta: re.fullmatch(minta, t.get("highway", "")) is not None
+        M[kulcs]["autopalyak"] = varosi_reteg(el, hatar, lambda t: hw(t, nagy))
+        M[kulcs]["foutak"] = varosi_reteg(el, hatar, lambda t: hw(t, kozep))
+        M[kulcs]["vasutak"] = varosi_reteg(el, hatar, lambda t: re.fullmatch(VASUT_OSM, t.get("railway", "")) is not None
+                                           and "service" not in t)
+        pont = lambda l: sum(len(x) for x in l)
+        print(f"  {kulcs}: {len(el)} OSM-vonal → autópálya {pont(M[kulcs]['autopalyak'])}, "
+              f"főút {pont(M[kulcs]['foutak'])}, vasút {pont(M[kulcs]['vasutak'])} pont")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("helyek", help="data/helyek.json (helyben frissül)")
     ap.add_argument("--cache", help="a letöltések helyi tárolója (újrafuttatáshoz)")
+    ap.add_argument("--overpass-szkript", metavar="KÖNYVTÁR",
+                    help="csak kiírja az Overpass-letöltés curl-szkriptjét (a válaszok ebbe a könyvtárba kerülnek)")
     a = ap.parse_args()
     H = json.load(open(a.helyek, encoding="utf-8"))
     M = H["terkep"]
+    if a.overpass_szkript:
+        print("set -e\nmkdir -p " + a.overpass_szkript)
+        for kulcs in VAROS_UTAK:
+            q = varos_lekerdezes(M, kulcs)
+            ki = f"{a.overpass_szkript}/{Letolto.overpass_nev(kulcs, q)}"
+            print(f"for u in {' '.join(OVERPASS)}; do curl -sS --fail -m 900 -A '{UA}' "
+                  f"--data-urlencode 'data={q}' \"$u\" -o {ki} && break; done; test -s {ki}")
+        return
     orszag = Polygon(M["orszag"]["hatar"][0]).buffer(0)
     dl = Letolto(a.cache)
 
@@ -245,13 +331,16 @@ def main():
             for r in gyuruk(shape(d[OSM["Velencei-tó"]]["geojson"]).buffer(0)):
                 M["orszag"]["tavak"].append([kerek(p, 4) for p in Polygon(r).simplify(0.0003).exterior.coords])
 
+    print("a városok utai és vasútja (OSM, Overpass):")
+    varosi_utak(dl, M)
+
     pont = lambda l: sum(len(x) for x in l)
     print(f"megyehatár {len(M['orszag']['megyek'])} vonal, {pont(M['orszag']['megyek'])} pont; "
           f"folyó {len(M['orszag']['folyok'])} vonal, {pont(M['orszag']['folyok'])} pont; "
           f"tó {len(M['orszag']['tavak'])}, {pont(M['orszag']['tavak'])} pont; "
           f"kerülethatár {pont(M['bp'].get('keruletek', []))} pont; "
           f"autópálya {pont(M['orszag']['autopalyak'])}, főút {pont(M['orszag']['foutak'])}, vasút {pont(M['orszag']['vasutak'])} pont")
-    H["forras"] = re.sub(NE_FORRAS_RE, "", H.get("forras", "")) + NE_FORRAS
+    H["forras"] = re.sub(NE_FORRAS_RE, "", H.get("forras", "")).replace(OSM_FORRAS, "") + NE_FORRAS + OSM_FORRAS
     # ugyanabban az alakban, ahogy a helyek.py és a többi eszköz írja: a diff csak a rétegeké
     with open(a.helyek, "w", encoding="utf-8") as f:
         json.dump(H, f, ensure_ascii=False, separators=(",", ":"))

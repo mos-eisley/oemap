@@ -39,7 +39,7 @@ A beégetett `let D = {...}` az OA épület (a `D_OA` is ezt őrzi); épületvá
 | --- | --- | --- |
 | `levels` | 7 szint, az Alagsortól (−1) a IV. emeletig (5) | |
 | `rooms` | helyiségek: `code`, `name`, `cat`, `level`, `area`, poligon (lyukas helyiségnél bevágással egy gyűrű), `doors`, `via` | 223 |
-| `cats` | 15 helyiség-kategória (a színüket a kód `CATS` táblája adja, a tervtári színkulcsból) | |
+| `cats` | 15 helyiség-kategória (a tervtári funkció; a térkép színe ebből és a névből jön, a falitábla hat osztályában: `osztaly()`, lásd „A falitábla színkulcsa”) | |
 | `walls`, `masks` | falgeometria és a szint sziluettje | |
 | `grid` | a járásrács, ezen fut a Dijkstra | |
 | `stairs`, `lifts` | függőleges átjárók a szintek közt | |
@@ -865,7 +865,7 @@ hagytak egy hibás kódot.
 | `tests/labels.js` | teremszámok Épület nézetben: ott vannak, állnak, a termük fölött, élből nézve is, és nem villognak |
 | `tests/lift.js` | lépcső vs. lift alternatíva |
 | `tests/sheet.js` | az alsó panel aljának elérhetősége; fekvő telefonon (844×390, 667×375) és alacsony asztali ablakban (932×430) a szintsín a fejléc alatt, a +/− gombokon kívül, görgetve, az aktív szint látszik; a zárt menü rejtett, az Esc bezárja, a fókusz a menü gombjára tér vissza |
-| `tests/staff.js` | hallgatói/minden szűrő; a tervtári színkulcs (minden helyiség, a halványított is a saját színében; a jelmagyarázat sorrendje) |
+| `tests/staff.js` | hallgatói/minden szűrő; a falitábla színkulcsa (minden helyiség az osztálya színében, a teszt saját besorolásával és a táblából mért színekkel, a halványított is; az OD-ben a vezetőség és a kutatói terek; a jelmagyarázat a tábla sorrendjében, csak az előforduló osztályokkal, kétnyelvűen) |
 | `tests/termek.js` | foglalható termek: heti órák, páros/páratlan hét, ünnepnap, a félév előtti és utáni nap, a más karral közös termek, a térképen kiválasztott terem adatlapja, a sorrend (ami most szabad, elöl; az indulástól menetidő szerint), és a deploy után a régi service workerben ragadt fájl; a szabad terem sora a következő óráig szól („10:45-ig”, nem „-tól”); elbukott letöltésnél „nem sikerült betölteni” (nem „nincs adat”), és a lista újranyitása újrapróbál |
 | `tests/pwa.js` | manifest, service worker, **offline indulás** (a service worker saját kéréseit is elvágva), a teremadat frissessége és `?v=`-s újrakérése (a friss példány a paraméter nélküli kulcs alá kerül); alkönyvtáras hatókörrel is (`/oemap/`, a régi github.io-s cím alakja; a saját domain gyökérhatókörét az első szakasz méri): a szerver 404-e (kikapcsolt Pages) és egy másik lap (mérőlap) nem kerül a tárolt app helyére, egy másik lap 404-e 404 marad, az átirányítást viszont követi; app nélkül nem települ; aktiváláskor csak a saját régi tárolóit törli; lassú (8 s-os) hálózaton ~3 s alatt a tárolt app és teremadat jön (mindkettő időre mérve); egy 200-as, de nem JSON adatválasz nem írja felül a tárolt példányt (a teszt megvárja, hogy a hibás válasz tényleg kiszolgálódjon: a böngésző ugyanarra a címre sorba állítja a kéréseket, és egy függő lassú kérés mögött a hibás válasz az ellenőrzés után jött volna); offline egy másik (elgépelt) lap nem az appot kapja |
 | `tests/a11y.js` | billentyűzetes bejárás, felolvasónak szóló jelölés; a panel és a szintválasztó újrarajzolása, a téma váltása nem dobja el a fókuszt; az indulás/cél törlése önálló, megnevezett gomb, billentyűvel is, a fókusz a sorára kerül; a zárt jelmagyarázat rejtett, `aria-expanded`, az Esc a gombjára adja vissza a fókuszt; a lap nyelve (`lang`), címe, h1-e és statikus címkéi a nyelvvel váltanak, a kereső a `<main>`-ben; nagyítva a nyíllal fókuszált terem a képen belül van, a térkép doboza nem görget |
@@ -905,6 +905,36 @@ a panel takarja, ezért az illesztés (`fit()`) és a teremre igazítás
 bal, a szintsín a jobb szélét takarja, telefonon az alsó lap az alját) — a
 panel mögé illesztett épület fele nem látszana. A térkép (választó) ugyanezt
 használja a kamera közepéhez.
+
+**A falitábla színkulcsa** (`TABLA`, `osztaly()`, `rc()`; az építészek
+„702 ÉPÜLETISMERTETŐ FALITÁBLA” rajza, 2026-12). Előtte a Tervtár
+funkcióalaprajzainak 15 színe állt a termeken (a `CATS` tábla még megvan, a
+tervtári funkciót az adatlap mutatja). A tábla hat osztályt ismer, egy kék
+skálán, a hallgató szemével: nyilvános hallgatói tér (legsötétebb), kutatói,
+vezetőség (narancs), közlekedő, mosdó, nem nyilvános (legvilágosabb). Amit
+tudni kell:
+- **A DWG-ből mérve.** A rajz Archicadből exportált, a rétegek tollszámok
+  (`0_Toll_száma__181` …), a színek a kitöltések valódi színei; szöveg nincs
+  benne, a jelmagyarázat is körvonalakká alakított betű. A DWG belső anyag,
+  nem a repóba. Kiolvasni a LibreDWG WebAssembly-változatával lehetett
+  (`@mlightcad/libredwg-web`, egy scratch mappában); a beépített SVG-átalakítója
+  csak a vonalakat rajzolja, a kitöltéseket nem, azokat külön kellett.
+- **Az osztály a funkcióból ÉS a névből jön**, mert a tervtári funkció nem
+  mondja meg, ki használja a termet: a vezetőség a név szerint (DÉKÁNI,
+  INTÉZETIGAZGATÓI, REKTORHELYETTESI, VEZETŐI IRODA — ma csak az OD-ben és az
+  FF-ben), a kutatói tér is (KUTATÓ LABOR, KUTATÓI IRODA), a mosdó a mosdójel
+  szerint, a személyzeti mosdó nem nyilvános, a lépcsőház közlekedő.
+- **A fal fehér rés**, nem sötét vonal (`--wall`), a lépcső fokai szürkék
+  (`--lepcso`, a fal színe helyett). A sötétkék termeken a felirat, az álló
+  teremszám és a kijelölés keretje is világos (`.o-hallgatoi`): a sötétkék
+  akcentszínű keret abban eltűnt.
+- **A sötét téma ugyanez a sorrend**, a sötét alaphoz igazítva (a hallgatói
+  tér ott a legvilágosabb kék), a fal a háttér színű rés.
+- **A halványítás .62 helyett .8**: a tábla halványkékjén .62-től a nem
+  nyilvános termek a fehér alapon szinte eltűntek.
+- **A jelmagyarázat csak az épületben előforduló osztályokat** sorolja, a
+  tábla sorrendjében, mint a táblán: a név a felület nyelvén, alatta a
+  másikon.
 
 **A halványított helyiségeket nem szabad eltüntetni.** A szint sziluettje az
 ÖSSZES helyiség poligonjából áll össze; ha kivennéd őket, lyukas lenne az
@@ -1064,6 +1094,15 @@ visszakicsinyíti: a kép ugyanaz, a textúra d-szer sűrűbb. Amit tudni kell:
   volt (77 ms) — kevés texelt kellett mintázni —, és pont ettől volt életlen.
 - A sűrűségtől a kép nem mozdulhat: a `tests/sharp.js` a terem helyét is
   méri, nem csak az éleket.
+- **Az élességet az él saját kontrasztjához mérjük** (a lépés / a 7×7-es
+  környezet fényességtartománya, 95. percentilis), nem a kivágás teljes
+  tartományához. Az utóbbi a rajz színeitől függött: a falitábla színeivel
+  a nagyított kivágás legélesebb éle (fehér fal, szürkéskék terem) a
+  tartomány kétharmadát fogta át, és éles képre is az alapnagyításhoz mért
+  0,7-es arány alá esett — a régi színekkel is épp a határon állt (0,58 a
+  0,581-hez). Helyi kontraszttal: régi színek 0,85 / 0,66 / 0,28, új színek
+  0,87 / 0,70 / 0,35 (alap / nagyítva / felnyújtva); a sűrítést kikapcsolva
+  nagyítva és felnyújtva egyaránt 0,35, a teszt bukik.
 
 **A mérőkörnyezet szoftveres.** A tesztböngésző SwiftShaderrel fut, GPU
 nélkül. Teljesítménymérésnél az abszolút számok jóval rosszabbak egy valódi
@@ -1451,11 +1490,54 @@ három dolgot pótol, mindhármat mérve:
   takarítószer-raktára viszont valódi. A `tests/epuletek.js` minden
   épületben megnézi, hogy a portáról nem mosdón át indul az út.
 Eredmény (a portától, a valódi appban): OB 98%, TB 97%, YC 99% elérhető.
-Az elérhetetlen helyiség az OB-ben egy pincei kamra, a TB-ben a földszinti
-pihenő, tároló és közlekedő (`TB00F24`, `F25`, `FK4`), az YC-ben egy.
-A TB-ben a mosdós porta-via idején a portától az I. emeletre az út a II.
-emeleten át ment (0→1→2→1, az útvonalak összhossza 5080 m); a via nélkül
-egyenesen megy (3865 m).
+Az elérhetetlen helyiség az OB-ben egy pincei kamra, az YC-ben egy, a
+TB-ben a III. emelet nyugati része (`TB30E01`–`E03`: labor, teakonyha,
+tároló): ez a II. emeleti `TB20E02` fejlesztői labor galériája, az egyetlen
+lépcső hozzá a labor belsejéből indul. Az app egy helyiségen át csak egy
+szinten belül vezet (`via`), szinteken át nem — ez a modell korlátja, nem az
+adaté. A TB-ben a mosdós porta-via idején a portától az I. emeletre az út a
+II. emeleten át ment (0→1→2→1, az útvonalak összhossza 5080 m); a via nélkül
+egyenesen megy (3865 m), a zónákkal (lásd lejjebb) 2806 m.
+
+**Helyiségek az IFC zónáiból: `tools/ifc-zonak.py` (TB, 2026-12).** A TB
+újraexportja az első, amelyben az Archicad zónái is benne vannak
+(`IfcSpace`: kód a `Name`-ben, név a `LongName`-ben, kategória a zóna
+típusában), a falak, ajtók, ablakok, födémek és lépcsők a saját IFC-típusukkal
+(`IfcWall`, `IfcDoor`, `IfcStair`…, a karok `IfcMember`), és a
+helyiséghatárok (`IfcRelSpaceBoundary`, „IFC Space boundaries: On”). Mind a
+három kellett, és egy köztes export mindig kihagyott valamit (a típusos
+exportból a zónák maradtak ki, mert a zónaréteg nem volt látható). Ami
+ebből jött:
+- **A helyiség alakja a zónáé.** A táblához ±3%-on belül a zónák 114/115-e
+  esik, a tervlapból kivágott sokszögeké 94/111 volt; ahol a kettő nagyon
+  eltért (14 helyiség, átfedés 80% alatt), mindenütt a kivágás tévedett: az
+  I. emeleti fő folyosó (`TB10EK1`) 4,5 m² volt az 51,2 helyett, a „NŐI WC”
+  (`TB00F27`) sokszöge a `TB00FK4` közlekedő helyén állt. Négy helyiséget
+  csak a zóna ismer: a keleti szélfogót (`TB00FK1`), két közlekedőt
+  (`TB00FK3`, `FK5`) és egy lépcsőházat (`TB10EL2`). A név, a kategória és a
+  terület a tábláé marad (egyik sem tért el).
+- **A maszk a zónák közlekedőiből épül újra, a régihez NEM ad hozzá** (az
+  `ifc-helyisegek.py`-val ellentétben): a régi a hibás sokszögekből épült.
+- **A felirat helye a súlypont, ha az ugyanolyan mélyen bent van**
+  (`felirat()`): a legbelső pont (polylabel) egy széles téglalapnál a
+  középvonal bármelyik pontja lehet, és az I. emeleten balra csúszott, a
+  középre igazított név átlógott a szomszéd terembe.
+- **Az ajtó két oldalát a helyiséghatár dönti el, ahol az ajtó két zónával
+  szerepel benne** (`ifc-epulet.py`, 101 ajtó). A geometria egy sarokajtónál
+  a harmadik szomszédot is kiadhatta (a pincei `TBX1P15`-öt a P16 felé
+  kötötte, a határ szerint a P14-re nyílik). A helyiséghatárok viszont nem
+  teljesek: a 156 ajtóból 31 nincs bennük, 22-nek csak az egyik oldala, és
+  ahol hallgatnak, ott marad a geometria (a `TB00F12` folyosóajtaja így
+  van meg). Összevetve: 75 helyiségnél egyezik, ahol eltér, ott a határból
+  hiányzik az ajtó.
+- **Az `ifc-epulet.py` a típusos elemeket is ismeri** (`falak()`,
+  `lepcsokarok()`): a proxyként exportált épületeken ugyanúgy fut.
+- Mérve (a portától, a valódi appban): elérhető 108/111 → 112/115, az
+  útvonalak összhossza 3865 → 2806 m (a hiányzó folyosók miatt az utak
+  kerültek), a lépcsős gráf 14 éle nem változott.
+A sorrend a zónás IFC-vel: `ifc-zonak.py` → `ifc-epulet.py --lepcso`
+(ugyanarra az IFC-re; a kettő a TB-n két külön exportból is ment, a
+GlobalId-k és a koordináták egyeztek).
 
 **A régi négyre (OD, FF, FK, OC) nem futtattuk le**, mert mérve nem jobb:
 az OD, az FF és az FK elérhetősége ugyanannyi (97, 99, 88%), az OC-é 97-ről
@@ -1465,7 +1547,8 @@ oda nem érnek fel. Az OD −2. szintjét sem hozza be: az IFC karjai sem kötik
 egészíti ki: ahol az IFC-ből szint hiányzik, ott ne használd.
 
 A többi IFC-s épület, és hogy miért nem nyílt meg, a `docs/ATADAS.md`-ben.
-A sorrend: `tervlap-batch.py` → `ifc-helyisegek.py` → `ifc-epulet.py --lepcso`.
+A sorrend: `tervlap-batch.py` → `ifc-helyisegek.py` → `ifc-epulet.py --lepcso`;
+ha az IFC-ben vannak zónák, az `ifc-helyisegek.py` helyett az `ifc-zonak.py`.
 
 **A lépcső és a lift az IFC-ben: benne van, csak nem ott, ahol keresnéd.**
 Ez a fájl korábban azt írta, hogy az IFC-ben nincs lift, és a lépcsőknek
@@ -1628,6 +1711,9 @@ OE-OA.ifc                                  --ifc-lepcsok.py--> D: flights
 OE_OD.ifc, OE_FF.ifc, OE_FK.ifc, OE_OC.ifc (2026) --ifc-epulet.py--> data/epuletek/<kód>.json: doors, via, flights
     tervlap-batch.py kimenete + OE_OB/TB/YC.ifc --ifc-helyisegek.py--> sokszögek, maszk (gazdátlan padló)
                                             --ifc-epulet.py --lepcso--> + stairs az IFC karjaiból
+OE_TB.ifc (2026-12, zónákkal, típusos elemekkel, helyiséghatárokkal)
+                                            --ifc-zonak.py--> data/epuletek/tb.json: rooms, masks
+                                            --ifc-epulet.py --lepcso--> doors, via, stairs, flights
 ```
 
 A térkép (`D`) kézzel nem szerkesztendő: a régi generátor adatára a fenti
