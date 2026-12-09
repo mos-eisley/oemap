@@ -405,10 +405,16 @@ Az Óbudai Egyetem Brand Guide 2026 / 1.0 szerint:
 
 Az útvonal narancs marad: tájékozódási szín, nem arculati elem, és a kézikönyv
 másodlagos színei közül egyik sem ad elég kontrasztot a világos alaprajzon.
-A helyiség-kategóriák színei nem a márkához, hanem az Egyetemi Tervtár
-funkcióalaprajzaihoz igazodnak: a színkulcsuk (alapinformációk, 2026.02.24)
-15 színe, az ő sorrendjükben, az építészek kérésére. A hallgatói nézetben a
-dolgozói helyiségek ugyanebben a színben, halványan állnak.
+A helyiségek színei az építészek épületismertető falitáblájáét követik
+(„702 ÉPÜLETISMERTETŐ FALITÁBLA”, 2026-12): hat osztály egy kék skálán, a
+hallgató szemével — legsötétebb a nyilvános hallgatói tér (`#1D294D`), utána
+a kutatói (`#4C688C`), a vezetőség narancs (`#FC8517`), a közlekedő
+(`#B7C9DD`), a mosdó (`#9AD1F0`), a nem nyilvános helyiség a legvilágosabb
+(`#D3EAF5`); a fal a kitöltések közti fehér rés. A jelmagyarázat, mint a
+táblán, kétnyelvű. Előtte a Tervtár funkcióalaprajzainak 15 színű kulcsa
+(alapinformációk, 2026.02.24) állt itt; a tervtári funkció az adatlapon
+továbbra is ott van. A hallgatói nézetben a dolgozói helyiségek ugyanebben
+a színben, halványan állnak.
 
 A betűtípusok szabadon terjeszthetők (Metropolis: public domain, Open Sans és
 IBM Plex Mono: SIL Open Font License); a licencfájlok a `fonts/` mappában vannak.

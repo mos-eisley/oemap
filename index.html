@@ -68,7 +68,9 @@ html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
   --shadow-1:0 1px 2px rgba(13,21,31,.05),0 8px 22px rgba(13,21,31,.08);
   --shadow-2:0 2px 6px rgba(13,21,31,.08),0 22px 48px rgba(13,21,31,.14);
   --plan-bg:#f7f9fc; --slab:#fdfefe; --slab-edge:#c6d1dd;
-  --wall:#3f4d5e; --hair:#a8b7c6;
+  /* A fal a falitáblán fehér rés a kitöltések közt (nem sötét vonal); a
+     lépcső fokai szürkék (--lepcso). */
+  --wall:#ffffff; --hair:#a8b7c6; --lepcso:#8794a4;
   --ground:rgba(13,21,31,.16); --fsh:rgba(13,21,31,.20);
   --r:11px; --ease:cubic-bezier(.22,.68,.24,1);
   /* A lebegő panel szélessége, és ami mellette a térkép szabad bal széle
@@ -88,7 +90,7 @@ html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
   --shadow-1:0 1px 2px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.5);
   --shadow-2:0 2px 8px rgba(0,0,0,.55),0 26px 56px rgba(0,0,0,.6);
   --plan-bg:#0b131c; --slab:#16202b; --slab-edge:#2b3a4a;
-  --wall:#8ba1b8; --hair:#2c3b4b;
+  --wall:#0b131c; --hair:#2c3b4b; --lepcso:#6f8399;
   --ground:rgba(0,0,0,.5); --fsh:rgba(0,0,0,.55);
 }}
 :root[data-theme="dark"]{
@@ -100,7 +102,7 @@ html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
   --shadow-1:0 1px 2px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.5);
   --shadow-2:0 2px 8px rgba(0,0,0,.55),0 26px 56px rgba(0,0,0,.6);
   --plan-bg:#0b131c; --slab:#16202b; --slab-edge:#2b3a4a;
-  --wall:#8ba1b8; --hair:#2c3b4b;
+  --wall:#0b131c; --hair:#2c3b4b; --lepcso:#6f8399;
   --ground:rgba(0,0,0,.5); --fsh:rgba(0,0,0,.55);
 }
 
@@ -372,7 +374,7 @@ button{cursor:pointer;background:none;border:0}
 /* Lépcsőkarok az IFC-modellből: a fokok vékony vonala és a járásvonal, nyíllal felfelé.
    Dísz a lépcsőház fölött: a kattintás a lépcsőházé (vagy 3D-ben az alatta lévő szinté),
    különben a vonalra kattintás a színpadig buborékozna, és az a kijelölést törli. */
-.flight{fill:none;stroke:var(--wall);stroke-width:.06;stroke-opacity:.6;stroke-linejoin:round;stroke-linecap:round;
+.flight{fill:none;stroke:var(--lepcso);stroke-width:.06;stroke-opacity:.6;stroke-linejoin:round;stroke-linecap:round;
   pointer-events:none}
 .walls{fill:var(--wall)}
 .lbl{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;fill:var(--ink);text-anchor:middle;letter-spacing:-.04em}
@@ -393,6 +395,8 @@ button{cursor:pointer;background:none;border:0}
   font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;font-size:11px;line-height:1;
   letter-spacing:-.02em;color:var(--ink);transition:opacity .15s}
 .tlabel.off{opacity:0}
+/* a sötétkék (hallgatói) terem fölött a szám fehér, ahogy a síkbeli felirat */
+.tlabel.o-hallgatoi,.tlabel.o-kutatoi{color:#fff;text-shadow:0 0 3px rgba(13,21,31,.55)}
 /* Mosdó, lépcső, lift: piktogram a teremszám helyén, alaprajzon a szint
    rajzában, Épület nézetben az álló feliratok közt. Teli jelvény, hogy a
    színes alaprajzon is elsőre kiugorjon — ezeket keresik a legtöbben. */
@@ -466,13 +470,19 @@ button{cursor:pointer;background:none;border:0}
   stroke-linejoin:round}
 /* A térkép maga egyetlen tab-állomás; a termek közt a nyilak léptetnek. */
 .stage:focus-visible{outline:2px solid var(--accent);outline-offset:-4px;border-radius:0}
-/* Nem hallgatói helyiségek: a saját tervtári színükben, de halványan — a
-   színkulcs az építészeké, és a dolgozói helyiség attól még felismerhető
-   marad, hogy háttérbe húzódik. A .showstaff a fejléc kapcsolójától kerül
-   fel, olyankor teljes színben állnak. */
-.room.staff{opacity:.62}
+/* Nem hallgatói helyiségek: a falitábla színkulcsában eleve a
+   legvilágosabbak („nem nyilvános helyiségek”), a Hallgatói nézetben még
+   egy kicsit háttérbe húzódnak. A tervtári színeknél ez .62 volt; a tábla
+   halványkékjén annyitól a fehér alapon szinte eltűntek. A .showstaff a
+   fejléc kapcsolójától kerül fel, olyankor teljes színben állnak. */
+.room.staff{opacity:.8}
 .showstaff .room.staff{opacity:1}
 .room.sel{stroke:var(--accent);stroke-width:.5}
+/* A sötét kitöltésű teremben (a hallgatói tereké) a felirat fehér, és a
+   kijelölés keretje sem lehet a sötétkék akcentszín: abban eltűnne. */
+.lbl.o-hallgatoi,.lbl.o-kutatoi{fill:#fff}
+.lbl2.o-hallgatoi,.lbl2.o-kutatoi{fill:rgba(255,255,255,.78)}
+.room.sel.o-hallgatoi,.room.sel.o-kutatoi{stroke:#9ad1f0}
 
 .ftag{position:absolute;white-space:nowrap;pointer-events:none;text-align:right;
   font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700;font-size:15px;
@@ -561,6 +571,11 @@ button{cursor:pointer;background:none;border:0}
 .legend-pop .grid{display:grid;gap:6px 12px;grid-template-columns:1fr 1fr;font-size:11.5px;color:var(--ink-2)}
 .legend-pop i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;
   vertical-align:-1px;border:1px solid var(--line-2)}
+.legend-pop .grid.tabla,.legfold .grid.tabla{grid-template-columns:1fr;gap:8px}
+.grid.tabla>div{display:flex;align-items:flex-start;gap:9px}
+.grid.tabla i{flex:none;width:13px;height:13px;border-radius:2px;margin:1px 0 0}
+.grid.tabla b{display:block;font-weight:700;font-size:10.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
+.grid.tabla small{display:block;font-size:9px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .legend-pop .src{margin-top:11px;padding-top:10px;border-top:1px solid var(--line);
   font-size:10.5px;color:var(--muted);line-height:1.5}
 
@@ -1121,6 +1136,8 @@ const I18N={hu:{
   tmRange:"%s. félév, Neptun: %s – %s.",
   kEloadas:"előadás", kGyakorlat:"gyakorlat", kLabor:"labor", kEgyeb:"egyéb",
   qsub:"innen: %s", qsub0:"a portától", legend2:"Funkció szerinti színek",
+  osz:{hallgatoi:"Nyilvános hallgatói terek", kutatoi:"Kutatói terek", vezetoseg:"Vezetőség",
+    kozl:"Közlekedő / folyosó", mosdo:"Mosdó", nemnyilv:"Nem nyilvános helyiségek"},
   mapLabel:"Alaprajz — %s", mapLabel3:"Épület, 3D nézet — %s",
   mapHint:"Nyílbillentyűkkel léptethetsz a helyiségek közt, Enterrel kiválasztod. A Page Up és Page Down szintet vált.",
   aLevel:"%s. Ezen a szinten %s helyiség van.",
@@ -1204,6 +1221,8 @@ const I18N={hu:{
   tmRange:"Semester %s, from Neptun: %s to %s.",
   kEloadas:"lecture", kGyakorlat:"practice", kLabor:"lab", kEgyeb:"other",
   qsub:"from %s", qsub0:"from the front desk", legend2:"Function colours",
+  osz:{hallgatoi:"Public student rooms", kutatoi:"Research rooms", vezetoseg:"Management",
+    kozl:"Hallway / corridor", mosdo:"Restroom", nemnyilv:"Not for public use"},
   mapLabel:"Floor plan — %s", mapLabel3:"Building, 3D view — %s",
   mapHint:"Use the arrow keys to move between rooms and Enter to select. Page Up and Page Down change level.",
   aLevel:"%s. This level has %s rooms.",
@@ -1912,6 +1931,31 @@ const CATS={"ELŐADÓ - SZEMINÁRIUM":"#fa9a90","LABOR":"#fcbcb5","IRODÁK":"#ff
   "ELŐTEREK":"#e7e7e7","KÖZÖSSÉGI TEREK":"#ffb062","RAKTÁROZÁS/TÁROLÁS":"#d1d685",
   "DOLGOZÓI TERÜLETEK":"#bdd0d7","ÜZEMELTETÉS":"#99acbf","EGYETEMI SZOLGÁLTATÁS":"#b0c3a8",
   "KÖNYVTÁR":"#d3c7be","KÜLSŐS SZOLGÁLTATÁS":"#b5909b"};
+/* A falitábla színkulcsa (az építészek „702 ÉPÜLETISMERTETŐ FALITÁBLA”
+   rajza, 2026-12): a tervtár 15 funkciója helyett hat osztály, a hallgató
+   szemével — a legsötétebb az, amit keres (a nyilvános hallgatói terek), a
+   legvilágosabb, ami nem neki szól. A színek a rajz kitöltéseiből mérve
+   (Archicad-tollak: 181, 51, 221, 237, 223, 234); a sötét témáé ugyanez a
+   sorrend, a sötét háttérhez igazítva. */
+const TABLA={hallgatoi:["#1d294d","#4167bd"], kutatoi:["#4c688c","#38577d"], vezetoseg:["#fc8517","#c96f1c"],
+  kozl:["#b7c9dd","#2c3e54"], mosdo:["#9ad1f0","#2a6f99"], nemnyilv:["#d3eaf5","#1b2836"]};
+const TABLA_SOR=["hallgatoi","kutatoi","vezetoseg","kozl","mosdo","nemnyilv"];
+const HALLGATOI_KAT=new Set(["ELŐADÓ - SZEMINÁRIUM","LABOR","KÖNYVTÁR","KÖZÖSSÉGI TEREK","HÖK",
+  "SPORT - ÖLTÖZŐK","EGYETEMI SZOLGÁLTATÁS"]);
+/* Melyik osztályba esik a helyiség. A tervtári funkció nem mondja meg, ki
+   használja: a vezetőséget és a kutatói tereket a név jelöli (DÉKÁNI,
+   INTÉZETIGAZGATÓI, REKTORHELYETTESI, VEZETŐI IRODA; KUTATÓ LABOR, KUTATÓI
+   IRODA), a mosdót a mosdójel, és a személyzeti mosdó nem nyilvános. */
+function osztaly(r){
+  if(r.cat==="KÖZLEKEDŐK"||r.cat==="ELŐTEREK") return "kozl";
+  const ic=iconsOf(r);
+  if(ic) return ic[0]==="stair"?"kozl":hallgatoiWc(r)?"mosdo":"nemnyilv";
+  const n=(r.name||"").toUpperCase();
+  if(/DÉKÁN|IGAZGATÓ|REKTOR|VEZETŐI/.test(n)) return "vezetoseg";
+  if(/KUTAT/.test(n)) return "kutatoi";
+  return HALLGATOI_KAT.has(r.cat)?"hallgatoi":"nemnyilv";
+}
+const rc=r=>TABLA[osztaly(r)][isDark()?1:0];
 const DARK=[11,19,28];
 const _c={};
 const MQ_SOTET=matchMedia("(prefers-color-scheme: dark)");
@@ -1990,8 +2034,8 @@ function buildFloors(){
     // 3. helyiségek
     const gr=el("g",{class:"rooms"});
     for(const r of rs){
-      const po=el("polygon",{points:r.poly.map(p=>p.join(",")).join(" "),fill:cc(r.cat),
-        class:"room"+(r.code?" pick":"")+(S.sel===r.code?" sel":"")+(STAFF.has(r.cat)?" staff":"")});
+      const po=el("polygon",{points:r.poly.map(p=>p.join(",")).join(" "),fill:rc(r),
+        class:"room o-"+osztaly(r)+(r.code?" pick":"")+(S.sel===r.code?" sel":"")+(STAFF.has(r.cat)?" staff":"")});
       if(r.code){
         po.addEventListener("click",e=>{e.stopPropagation();select(r.code);});
         /* A név a térképen látható felirattal kezdődik (az ajtón álló számmal,
@@ -2087,11 +2131,12 @@ function buildLabels(lv){
     if(fs<.55) continue;
     const tr=`rotate(${r.ang} ${r.cx} ${r.cy})`;
     const nm=r.lh>3.8&&r.lw>5.5&&r.name;
-    const a=el("text",{x:r.cx,y:r.cy+(nm?-.3:.42),class:"lbl","font-size":fs.toFixed(2),transform:tr});
+    const o=" o-"+osztaly(r);
+    const a=el("text",{x:r.cx,y:r.cy+(nm?-.3:.42),class:"lbl"+o,"font-size":fs.toFixed(2),transform:tr});
     a.textContent=sc; gl.appendChild(a);
     if(nm){
       const max=Math.max(5,Math.floor((r.lw-1.2)/(fs*.55)));
-      const b=el("text",{x:r.cx,y:r.cy+fs*1.3,class:"lbl2","font-size":(fs*.8).toFixed(2),transform:tr});
+      const b=el("text",{x:r.cx,y:r.cy+fs*1.3,class:"lbl2"+o,"font-size":(fs*.8).toFixed(2),transform:tr});
       b.textContent=r.name.length>max?r.name.slice(0,max-1)+"…":r.name;
       gl.appendChild(b);
     }
@@ -2449,7 +2494,7 @@ function labelSet(){
     if(!r.code || (!S.staff && STAFF.has(r.cat))) continue;
     if(iconsOf(r)){ ikonos.push(r); continue; }
     const e=document.createElement("span");
-    e.className="tlabel off"; e.textContent=roomLabel(r); add(r,e,false);
+    e.className="tlabel off o-"+osztaly(r); e.textContent=roomLabel(r); add(r,e,false);
   }
   /* A piktogramok magonként egy jelvényben. Egy mag (lépcső, mellette a
      férfi, a női és az akadálymentes mosdó) pár méteren belül van, és
@@ -3317,7 +3362,7 @@ function renderPanel(){
     const list=search(q);
     box.innerHTML=list.length?list.map(r=>`
       <button class="res-item" data-code="${esc(r.code)}" aria-current="${S.sel===r.code}">
-        <span class="dotc" style="background:${cc(r.cat)};color:${cc(r.cat)}"></span>
+        <span class="dotc" style="background:${rc(r)};color:${rc(r)}"></span>
         <span class="res-main"><span class="res-code mono">${neptunOf(r.code)?esc(neptunOf(r.code))+" · ":""}${esc(r.code)}</span>
         <span class="res-name">${esc(r.name||r.cat)}</span></span>
         <span class="res-meta">${esc(lvOf(r.level).short)}</span></button>`).join("")
@@ -3342,7 +3387,7 @@ function renderPanel(){
     const r=ROOM[S.sel], nep=neptunOf(r.code);
     // párosított teremnél a Neptun-név a cím: a hallgató az órarendjében ezt látja
     h+=`<div class="sec"><div class="eyebrow row">${t.room}${S.from||S.to?"":shrBtn}</div>
-      <div class="rcard"><div class="top" style="--cat:${cc(r.cat)}">
+      <div class="rcard"><div class="top" style="--cat:${rc(r)}">
         <div class="code mono">${esc(r.code)}${nep?" · "+esc(r.name||r.cat):""}</div>
         <div class="name">${esc(nep||r.name||r.cat)}</div>
         <div class="meta"><span class="tag">${esc(lvName(r.level))}</span>
@@ -3419,8 +3464,7 @@ function renderPanel(){
           <span>${t.qentry}<small>${ROOM[START]?esc(lvName(ROOM[START].level)):""}</small></span></button>
       </div>
       <details class="legfold"><summary>${t.legend2}</summary>
-        <div class="grid">${Object.keys(CATS).map(n=>
-          `<div><i style="background:${cc(n)}"></i>${esc(n.toLowerCase())}</div>`).join("")}</div></details>`;
+        <div class="grid tabla">${tablaSorok()}</div></details>`;
   }
   box.innerHTML=h;
   box.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>quick(b.dataset.q));
@@ -3564,11 +3608,18 @@ function renderRail(){
   $("fname").innerHTML=`<b class="cond">${esc(lvName(S.level))}</b>
     <span>${esc(D.meta.building)} · ${D.rooms.filter(r=>r.level===S.level).length} ${T().nRooms}</span>`;
 }
+/* A jelmagyarázat sorai: csak az ebben az épületben előforduló osztályok,
+   a tábla sorrendjében; a név a felület nyelvén, alatta a másikon (mint a
+   falitáblán: NYILVÁNOS HALLGATÓI TEREK / PUBLIC STUDENT ROOMS). */
+function tablaSorok(){
+  const van=new Set(D.rooms.map(osztaly)), t=T(), mas=I18N[S.lang==="en"?"hu":"en"];
+  return TABLA_SOR.filter(k=>van.has(k)).map(k=>`<div data-osztaly="${k}"><i style="background:${TABLA[k][isDark()?1:0]}"></i>
+    <span><b>${esc(t.osz[k])}</b><small lang="${S.lang==="en"?"hu":"en"}">${esc(mas.osz[k])}</small></span></div>`).join("");
+}
 function renderLegend(){
   const t=T();
   $("legT").textContent=t.legend;
-  $("legPop").innerHTML=`<div class="grid">${Object.keys(CATS).map(n=>
-    `<div><i style="background:${cc(n)}"></i>${esc(n.toLowerCase())}</div>`).join("")}</div>
+  $("legPop").innerHTML=`<div class="grid tabla">${tablaSorok()}</div>
     <div class="src">${esc(D.meta.source)}</div>`;
 }
 /* A poligon a szintjén belüli sorrendben épült, ugyanabból a listából. */

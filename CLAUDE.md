@@ -39,7 +39,7 @@ A beégetett `let D = {...}` az OA épület (a `D_OA` is ezt őrzi); épületvá
 | --- | --- | --- |
 | `levels` | 7 szint, az Alagsortól (−1) a IV. emeletig (5) | |
 | `rooms` | helyiségek: `code`, `name`, `cat`, `level`, `area`, poligon (lyukas helyiségnél bevágással egy gyűrű), `doors`, `via` | 223 |
-| `cats` | 15 helyiség-kategória (a színüket a kód `CATS` táblája adja, a tervtári színkulcsból) | |
+| `cats` | 15 helyiség-kategória (a tervtári funkció; a térkép színe ebből és a névből jön, a falitábla hat osztályában: `osztaly()`, lásd „A falitábla színkulcsa”) | |
 | `walls`, `masks` | falgeometria és a szint sziluettje | |
 | `grid` | a járásrács, ezen fut a Dijkstra | |
 | `stairs`, `lifts` | függőleges átjárók a szintek közt | |
@@ -865,7 +865,7 @@ hagytak egy hibás kódot.
 | `tests/labels.js` | teremszámok Épület nézetben: ott vannak, állnak, a termük fölött, élből nézve is, és nem villognak |
 | `tests/lift.js` | lépcső vs. lift alternatíva |
 | `tests/sheet.js` | az alsó panel aljának elérhetősége; fekvő telefonon (844×390, 667×375) és alacsony asztali ablakban (932×430) a szintsín a fejléc alatt, a +/− gombokon kívül, görgetve, az aktív szint látszik; a zárt menü rejtett, az Esc bezárja, a fókusz a menü gombjára tér vissza |
-| `tests/staff.js` | hallgatói/minden szűrő; a tervtári színkulcs (minden helyiség, a halványított is a saját színében; a jelmagyarázat sorrendje) |
+| `tests/staff.js` | hallgatói/minden szűrő; a falitábla színkulcsa (minden helyiség az osztálya színében, a teszt saját besorolásával és a táblából mért színekkel, a halványított is; az OD-ben a vezetőség és a kutatói terek; a jelmagyarázat a tábla sorrendjében, csak az előforduló osztályokkal, kétnyelvűen) |
 | `tests/termek.js` | foglalható termek: heti órák, páros/páratlan hét, ünnepnap, a félév előtti és utáni nap, a más karral közös termek, a térképen kiválasztott terem adatlapja, a sorrend (ami most szabad, elöl; az indulástól menetidő szerint), és a deploy után a régi service workerben ragadt fájl; a szabad terem sora a következő óráig szól („10:45-ig”, nem „-tól”); elbukott letöltésnél „nem sikerült betölteni” (nem „nincs adat”), és a lista újranyitása újrapróbál |
 | `tests/pwa.js` | manifest, service worker, **offline indulás** (a service worker saját kéréseit is elvágva), a teremadat frissessége és `?v=`-s újrakérése (a friss példány a paraméter nélküli kulcs alá kerül); alkönyvtáras hatókörrel is (`/oemap/`, a régi github.io-s cím alakja; a saját domain gyökérhatókörét az első szakasz méri): a szerver 404-e (kikapcsolt Pages) és egy másik lap (mérőlap) nem kerül a tárolt app helyére, egy másik lap 404-e 404 marad, az átirányítást viszont követi; app nélkül nem települ; aktiváláskor csak a saját régi tárolóit törli; lassú (8 s-os) hálózaton ~3 s alatt a tárolt app és teremadat jön (mindkettő időre mérve); egy 200-as, de nem JSON adatválasz nem írja felül a tárolt példányt (a teszt megvárja, hogy a hibás válasz tényleg kiszolgálódjon: a böngésző ugyanarra a címre sorba állítja a kéréseket, és egy függő lassú kérés mögött a hibás válasz az ellenőrzés után jött volna); offline egy másik (elgépelt) lap nem az appot kapja |
 | `tests/a11y.js` | billentyűzetes bejárás, felolvasónak szóló jelölés; a panel és a szintválasztó újrarajzolása, a téma váltása nem dobja el a fókuszt; az indulás/cél törlése önálló, megnevezett gomb, billentyűvel is, a fókusz a sorára kerül; a zárt jelmagyarázat rejtett, `aria-expanded`, az Esc a gombjára adja vissza a fókuszt; a lap nyelve (`lang`), címe, h1-e és statikus címkéi a nyelvvel váltanak, a kereső a `<main>`-ben; nagyítva a nyíllal fókuszált terem a képen belül van, a térkép doboza nem görget |
@@ -905,6 +905,36 @@ a panel takarja, ezért az illesztés (`fit()`) és a teremre igazítás
 bal, a szintsín a jobb szélét takarja, telefonon az alsó lap az alját) — a
 panel mögé illesztett épület fele nem látszana. A térkép (választó) ugyanezt
 használja a kamera közepéhez.
+
+**A falitábla színkulcsa** (`TABLA`, `osztaly()`, `rc()`; az építészek
+„702 ÉPÜLETISMERTETŐ FALITÁBLA” rajza, 2026-12). Előtte a Tervtár
+funkcióalaprajzainak 15 színe állt a termeken (a `CATS` tábla még megvan, a
+tervtári funkciót az adatlap mutatja). A tábla hat osztályt ismer, egy kék
+skálán, a hallgató szemével: nyilvános hallgatói tér (legsötétebb), kutatói,
+vezetőség (narancs), közlekedő, mosdó, nem nyilvános (legvilágosabb). Amit
+tudni kell:
+- **A DWG-ből mérve.** A rajz Archicadből exportált, a rétegek tollszámok
+  (`0_Toll_száma__181` …), a színek a kitöltések valódi színei; szöveg nincs
+  benne, a jelmagyarázat is körvonalakká alakított betű. A DWG belső anyag,
+  nem a repóba. Kiolvasni a LibreDWG WebAssembly-változatával lehetett
+  (`@mlightcad/libredwg-web`, egy scratch mappában); a beépített SVG-átalakítója
+  csak a vonalakat rajzolja, a kitöltéseket nem, azokat külön kellett.
+- **Az osztály a funkcióból ÉS a névből jön**, mert a tervtári funkció nem
+  mondja meg, ki használja a termet: a vezetőség a név szerint (DÉKÁNI,
+  INTÉZETIGAZGATÓI, REKTORHELYETTESI, VEZETŐI IRODA — ma csak az OD-ben és az
+  FF-ben), a kutatói tér is (KUTATÓ LABOR, KUTATÓI IRODA), a mosdó a mosdójel
+  szerint, a személyzeti mosdó nem nyilvános, a lépcsőház közlekedő.
+- **A fal fehér rés**, nem sötét vonal (`--wall`), a lépcső fokai szürkék
+  (`--lepcso`, a fal színe helyett). A sötétkék termeken a felirat, az álló
+  teremszám és a kijelölés keretje is világos (`.o-hallgatoi`): a sötétkék
+  akcentszínű keret abban eltűnt.
+- **A sötét téma ugyanez a sorrend**, a sötét alaphoz igazítva (a hallgatói
+  tér ott a legvilágosabb kék), a fal a háttér színű rés.
+- **A halványítás .62 helyett .8**: a tábla halványkékjén .62-től a nem
+  nyilvános termek a fehér alapon szinte eltűntek.
+- **A jelmagyarázat csak az épületben előforduló osztályokat** sorolja, a
+  tábla sorrendjében, mint a táblán: a név a felület nyelvén, alatta a
+  másikon.
 
 **A halványított helyiségeket nem szabad eltüntetni.** A szint sziluettje az
 ÖSSZES helyiség poligonjából áll össze; ha kivennéd őket, lyukas lenne az
