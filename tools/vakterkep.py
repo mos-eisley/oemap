@@ -37,7 +37,7 @@ fájlba, FELIRAT NÉLKÜL (ezért vak), a többi kulcshoz nem nyúl:
   is), vasút és HÉV (`railway=rail`, `light_rail`, mellékvágány nélkül).
 - `<település>.mellekutak`: a házak léptékére a kisebb utak (Budapesten
   `secondary` és `tertiary`, a kisebb városokban `tertiary`): az OSM-ben a
-  Bécsi út az OA előtt nem főút (a főúti szakasza 1,2 km-re kezdődik), és a
+  Bécsi út az OA előtt nem főút (a főúti szakasza 1,8 km-re kezdődik), és a
   campus képén a ház melletti út hiányzott. Külön lekérdezés, hogy a
   főhálózat már letöltött válasza érvényes maradjon.
 
@@ -50,7 +50,11 @@ kapja. Ha egyik sem érhető el (2026-12-ben a fejlesztői környezet kimenő
 proxyja az `overpass-api.de` kapcsolatát menet közben bontotta), a
 `--overpass-szkript <könyvtár>` kiír egy curl-szkriptet: egy olyan gépen
 futtatva, ahonnan az Overpass elérhető, a válaszok pontosan azokkal a
-nevekkel kerülnek a könyvtárba, amelyeket a `--cache` vár.
+nevekkel kerülnek a könyvtárba, amelyeket a `--cache` vár; Windowsra (WSL
+nélkül) a `--overpass-ps1` ugyanezt PowerShellben (a meglévő, ép válaszokat
+kihagyja, túlterhelt szervernél vár és újrapróbál). A `--overpass-cache-bol`
+az Overpasst nem kérdezi, csak a bemásolt válaszokat használja; amelyik
+településnek nincs (ép) válasza, annak a korábbi rétege marad.
 
 **Források.** A Natural Earth 1:10 milliós rétegei (közkincs, a
 natural-earth-vector repóból letöltve) az ország képére pontosak — egy
@@ -68,7 +72,7 @@ kell. A koordináták fokban; az országos rétegek három tizedesre (~100 m), a
 kerületek és a Velencei-tó négyre (~10 m) kerekítve.
 """
 import argparse, hashlib, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
-from shapely.geometry import shape, Polygon, LineString, MultiLineString, mapping
+from shapely.geometry import shape, Point, Polygon, LineString, MultiLineString, mapping
 from shapely.ops import unary_union, linemerge
 
 UA = "oemap-teremkereso/1.0 (https://github.com/mos-eisley/oemap)"
@@ -294,8 +298,13 @@ def overpass_feladatok(M):
 def varosi_reteg(elemek, hatar, jo):
     g = unary_union([LineString([(n["lon"], n["lat"]) for n in e["geometry"]]) for e in elemek
                      if e.get("type") == "way" and len(e.get("geometry") or []) >= 2 and jo(e.get("tags") or {})])
+    # Csak a HATÁRRA futó rövid csonk marad ki: a linemerge a kereszteződéseknél
+    # vág, és egy hossz szerinti szűrő a sűrű hálózat két kereszteződés közti
+    # rövid szakaszait is kiejtette (Székesfehérváron a főutak hézagosak lettek).
+    perem = hatar.boundary
+    csonk = lambda v: v.length <= MIN_VAROS and min(perem.distance(Point(v.coords[0])), perem.distance(Point(v.coords[-1]))) < 1e-6
     return [[kerek(p, 4) for p in v.simplify(TOL_VAROS).coords]
-            for v in vonalak(linemerge(vonalak(g.intersection(hatar)))) if v.length > MIN_VAROS]
+            for v in vonalak(linemerge(vonalak(g.intersection(hatar)))) if not csonk(v)]
 
 
 def varosi_utak(dl, M):

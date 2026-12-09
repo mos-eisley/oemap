@@ -208,6 +208,11 @@ run("jelenet", async ({ t, browser, base }) => {
   /* ---- a csoport: valódi tömegek, valódi arányokkal ---- */
   await lap(p, "full"); await p.click('#epvlist .epvcsop[data-epv="csop:KB"]'); await lap(p, "mid"); await nyugodt(p); await p.waitForTimeout(150);
   const c = await allapot(p);
+  /* A ház léptékén a mellékutak is: az OSM-ben a Bécsi út az OA előtt nem
+     főút, és nélkülük a campus képén a ház melletti utca hiányzott. */
+  const vc = await vak();
+  t("a campus fölött a mellékutak is kint vannak (a ház melletti utca), a főutak és a vasút mellett",
+    vc.vmellek && vc.vmellek.db >= 5 && vc.vmellek.op > 0.9 && vc.vmellek.bent && vc.vvasut, JSON.stringify(vc));
   const obudai = Object.values(reg).filter(e => (e.telephely || "").startsWith("Budapest 103")).map(e => e.kod);
   const konturos = obudai.filter(k => hely.epuletek[k] && hely.epuletek[k].kontur);
   t.eq("a csoport minden épülete kint van", [...c.tomeg, ...c.pont].sort(), obudai.slice().sort());
