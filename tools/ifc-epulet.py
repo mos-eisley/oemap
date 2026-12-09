@@ -32,6 +32,12 @@ veszi, hogy ugyanaz a kód adja.
 A `--lepcso` kapcsolóval a függőleges kapcsolatokat (`stairs`) is az IFC
 karjaiból írja (lásd `ifc_lepcsok()`); enélkül a tervlapiak maradnak.
 
+A típusosan exportált modellt is ismeri (TB, 2026-12: `IfcWall`, `IfcDoor`, a
+lépcsőkar `IfcMember`): `falak()`, `lepcsokarok()`. Ha az exportban
+helyiséghatárok is vannak (`IfcRelSpaceBoundary`), egy ajtó két oldalát az
+dönti el, ha az ajtó két zónával szerepel benne; különben a geometria. A
+helyiségek alakját előbb az `ifc-zonak.py` írja a zónákból, ha vannak.
+
 Használat:  python3 -I tools/ifc-epulet.py <OE_XX.ifc> data/epuletek/<kód>.json [--lepcso]
 Az IFC belső anyag: ne tedd a repóba.
 """
@@ -59,6 +65,19 @@ AJTO_MAG = 1.8      # m, ennél alacsonyabb nyílás nem ajtó (szellőző, akna
 PADLO = 0.3         # m, a nyílás alja legfeljebb ennyivel a gazdafal alja fölött
 # A fal neve exportonként más: „Fal - 012” (OA, OD, OB…), „W112 (…)” (TB, TA-TC).
 FAL = re.compile(r"Fal\b|W\d")
+
+
+def falak(f):
+    """A falak: a 2026-os exportokban minden elem általános (proxy) elem, a
+    típus a névből jön; a típusosan exportált modellben (TB, 2026-12) IfcWall."""
+    return [e for e in f.by_type("IfcBuildingElementProxy") if FAL.match(e.Name or "")] + list(f.by_type("IfcWall"))
+
+
+def lepcsokarok(f):
+    """A lépcsőkarok („LK SZERKEZET”): proxyként, vagy a típusos exportban
+    IfcMember-ként, a lépcső tárolójának részeként."""
+    return [e for t in ("IfcBuildingElementProxy", "IfcMember") for e in f.by_type(t)
+            if (e.Name or "").startswith("LK SZERKEZET")]
 # A szint padlója és a kar vége közt ennyi eltérés még ugyanaz a szint: az
 # első fok teteje egy fokmagassággal a padló fölött van, és a padló a
 # lépcsőnél helyenként eltér a szint magasságától (az OB-ben a pincéből jövő
@@ -134,8 +153,8 @@ def illesztes(f, S, D):
     if hianyzo: print("   a térkép szintjei közül nincs az IFC-ben: " + ", ".join(hianyzo))
 
     falak_ifc = collections.defaultdict(list)
-    for e in f.by_type("IfcBuildingElementProxy"):
-        if not FAL.match(e.Name or "") or hova.get(e.id()) is None: continue
+    for e in falak(f):
+        if hova.get(e.id()) is None: continue
         g = A.vetulet(S, e)
         if g is not None: falak_ifc[hova[e.id()]].append(g)
     dfal = lambda lv: [Polygon(w).buffer(0) for w in D["walls"].get(str(lv), [])]
@@ -177,8 +196,7 @@ def ifc_lepcsok(f, S, D, dlv, tr):
         if lv is not None and st.Elevation is not None:
             szintz[lv] = min(szintz.get(lv, 1e9), st.Elevation * sk)
     karok = []
-    for e in f.by_type("IfcBuildingElementProxy"):
-        if not (e.Name or "").startswith("LK SZERKEZET"): continue
+    for e in lepcsokarok(f):
         fk = L.fokok(S, e)
         if len(fk) < 2: continue
         lapok = [(z, tr(g)) for z, g in fk]
@@ -251,6 +269,18 @@ def main(ifc, js, lepcso=False):
 
     # --- ajtók ---
     toltes = {r.RelatingOpeningElement.id(): r.RelatedBuildingElement.Name or "" for r in f.by_type("IfcRelFillsElement")}
+    # A helyiséghatárok (IfcRelSpaceBoundary), ha az export tartalmazza őket
+    # (TB, 2026-12): ajtónként a két oldal zónájának kódja. Ahol egy ajtó két
+    # zónával szerepel, az dönt, melyik két helyiséget köti — a geometria egy
+    # sarokajtónál a harmadik szomszédot is kiadhatta (TB00F19: az F18 felé
+    # írta, a határ szerint az F20-ra nyílik). Ahol csak egy oldallal vagy
+    # egyáltalán nem szerepel (a TB 156 ajtajából 31 nincs benne, 22-nek csak
+    # egy oldala van), ott marad a geometria.
+    hatar = collections.defaultdict(set)
+    for b in f.by_type("IfcRelSpaceBoundary"):
+        e, z = b.RelatedBuildingElement, b.RelatingSpace
+        if e is not None and z is not None and e.is_a("IfcDoor") and z.Name: hatar[e.id()].add(z.Name)
+    ajto_elem = {r.RelatingOpeningElement.id(): r.RelatedBuildingElement.id() for r in f.by_type("IfcRelFillsElement")}
     ajtok = []
     for r in f.by_type("IfcRelVoidsElement"):
         o, w = r.RelatedOpeningElement, r.RelatingBuildingElement
@@ -260,7 +290,8 @@ def main(ifc, js, lepcso=False):
         nev = toltes.get(o.id(), "")
         if not (a[0] - b[0] < PADLO or re.match(r"AJ-|D\d", nev)): continue
         g, gw = A.vetulet(S, o, vizszintes=False), A.vetulet(S, w)
-        if g is not None and gw is not None: ajtok.append((hova[w.id()], g, gw))
+        par = hatar.get(ajto_elem.get(o.id()))
+        if g is not None and gw is not None: ajtok.append((hova[w.id()], g, gw, sorted(par) if par and len(par) == 2 else None))
     print(f"ajtónyílás az IFC-ben: {len(ajtok)}")
 
     GR = D["grid"]; RES, GW, GH = GR["res"], GR["w"], GR["h"]
@@ -271,6 +302,7 @@ def main(ifc, js, lepcso=False):
     felemelet = {l["level"]: dlv.get(0.5) == l["level"] for l in D["levels"]}
     alatta = {l["level"]: max([m["level"] for m in D["levels"] if m["level"] < l["level"]], default=None) for l in D["levels"]}
     kozvetlen, szomszed = set(), {}
+    hatarbol = 0
     for Lv in D["levels"]:
         lv = Lv["level"]; c = cimke[lv]
         def folt(p):
@@ -292,13 +324,25 @@ def main(ifc, js, lepcso=False):
             if r is not None and not r.get("circ"): return r
             if halon(lv, folt(z)): return "net"
             return r
-        for l, o, w in ajtok:
+        def ertek(r, z):                            # mi() a helyiséghatárból ismert helyiségre
+            if not r.get("circ"): return r
+            return "net" if halon(lv, folt(z)) else r
+        for l, o, w, par in ajtok:
             if l != lv and not (felemelet[lv] and l == alatta[lv]): continue
             oo = max(A.darabok(tr(o)), key=lambda g: g.area)
             ket = A.oldalak(oo, tr(w))
             if ket is None or LineString(ket).intersection(falak).length > 0.05: continue
-            for p, q in (ket, ket[::-1]):
-                r, r2 = mi(p), mi(q)
+            zr = [next((x for x in itt if x[0]["code"] == k), None) for k in par] if par else []
+            if len(zr) == 2 and all(zr):
+                (ra, Pa), (rb, Pb) = zr
+                p, q = ket
+                # melyik oldal melyik zónáé: a közelebbi sokszög dönt
+                if Pa.distance(Point(*p)) + Pb.distance(Point(*q)) > Pa.distance(Point(*q)) + Pb.distance(Point(*p)): p, q = q, p
+                parok = [(ertek(ra, p), ertek(rb, q), q), (ertek(rb, q), ertek(ra, p), p)]
+                hatarbol += 1
+            else:
+                parok = [(mi(p), mi(q), q) for p, q in (ket, ket[::-1])]
+            for r, r2, q in parok:
                 if not isinstance(r, dict) or r2 is None or r2 is r: continue
                 if r2 == "net":
                     pt = [round(float(q[0]), 2), round(float(q[1]), 2)]
@@ -325,8 +369,7 @@ def main(ifc, js, lepcso=False):
              for lv in {r["level"] for r in D["rooms"]}}
     kerek = lambda p: [round(float(p[0]), 2), round(float(p[1]), 2)]
     karok, kint = collections.defaultdict(list), []
-    for e in f.by_type("IfcBuildingElementProxy"):
-        if not (e.Name or "").startswith("LK SZERKEZET"): continue
+    for e in lepcsokarok(f):
         lv = hova.get(e.id()); fk = L.fokok(S, e)
         if lv is None or len(fk) < 2: continue
         lapok = [(z, tr(g).simplify(0.01)) for z, g in fk]
@@ -341,6 +384,7 @@ def main(ifc, js, lepcso=False):
     with open(js, "w", encoding="utf-8") as ki:
         json.dump(tiszta(D), ki, ensure_ascii=False, separators=(",", ":"))
     ajtos = [r for r in termek if r.get("doors")]
+    if hatarbol: print(f"a helyiséghatárokból párosított ajtó: {hatarbol}")
     print(f"ajtó a hálózat felé: {len(ajtos)} helyiség ({sum(len(r['doors']) for r in ajtos)} ajtó), "
           f"más helyiségen át: {sum(1 for r in termek if r.get('via'))}, "
           f"se ajtó, se kapcsolat: {sum(1 for r in termek if id(r) not in latott)} (a {len(termek)}-ból)")

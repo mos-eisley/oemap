@@ -66,6 +66,17 @@ adata — és a `PORTA` táblában a portája —, az megnyithatóvá válik.
   modelljével nyílik (előtte a valódi házak lépcsőjére állt be), és a panel
   a térképet követi. Részletek a CLAUDE.md „A vaktérkép” és „A település
   nézete a CSOPORTOK lépcsője” pontjában.
+- **A TB a zónás IFC-ből** (2026-12-09, `tools/ifc-zonak.py`, `tools/ifc-epulet.py`):
+  az újraexportban benne vannak az Archicad zónái (helyiségek pontos alakkal,
+  kóddal, névvel), a típusos elemek és a helyiséghatárok. A helyiségek alakja
+  most a zónáé (a táblához ±3%-on belül 94/111 → 114/115), négy hiányzó
+  helyiség (szélfogó, két közlekedő, lépcsőház) felkerült, az ajtók két
+  oldalát ahol lehet a helyiséghatár dönti el. Elérhető 112/115; a III.
+  emelet nyugati része (`TB30E01`–`E03`) egy labor galériája, oda az app nem
+  tud szinteken át, helyiségen át vezetni. Részletek a CLAUDE.md
+  „Helyiségek az IFC zónáiból” pontjában. A többi épület újraexportja
+  ugyanezekkel a beállításokkal kérve: zónák (látható zónaréteg), Space
+  boundaries, Type Mapping, liftek, minden réteg.
 - **Utak és vasút az ország képén** (2026-12-07, `tools/vakterkep.py`):
   autópálya, főút és a fő vasútvonalak (Natural Earth), az országos
   rétegekkel együtt halványulnak el a település felé. Városi léptékű út és
@@ -182,6 +193,9 @@ visszarontva a teszt elbukik); az eszközök javítása nem, lásd a pont végé
   helyszínrajzokból) és a választó térképei; a Nominatim-válaszokat
   gyorsítótárazza, és a Nominatim szabálya szerint másodpercenként legfeljebb
   egyszer kérdez
+- `ifc-zonak.py` — a helyiségek alakja az IFC zónáiból (ha az export
+  tartalmazza őket), a maszk újra a zónák közlekedőiből; utána az
+  `ifc-epulet.py --lepcso`
 - `vakterkep.py` — a választó térképének vaktérképe (megye, folyó, tó,
   autópálya, főút, vasút, budapesti kerület); a `helyek.py` után futtatandó, a többi kulcshoz nem nyúl
 - `helyszinrajz-tomeg.py` — az OSM-ben körvonal nélküli házak tömege: a

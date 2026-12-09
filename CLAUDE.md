@@ -1451,11 +1451,54 @@ három dolgot pótol, mindhármat mérve:
   takarítószer-raktára viszont valódi. A `tests/epuletek.js` minden
   épületben megnézi, hogy a portáról nem mosdón át indul az út.
 Eredmény (a portától, a valódi appban): OB 98%, TB 97%, YC 99% elérhető.
-Az elérhetetlen helyiség az OB-ben egy pincei kamra, a TB-ben a földszinti
-pihenő, tároló és közlekedő (`TB00F24`, `F25`, `FK4`), az YC-ben egy.
-A TB-ben a mosdós porta-via idején a portától az I. emeletre az út a II.
-emeleten át ment (0→1→2→1, az útvonalak összhossza 5080 m); a via nélkül
-egyenesen megy (3865 m).
+Az elérhetetlen helyiség az OB-ben egy pincei kamra, az YC-ben egy, a
+TB-ben a III. emelet nyugati része (`TB30E01`–`E03`: labor, teakonyha,
+tároló): ez a II. emeleti `TB20E02` fejlesztői labor galériája, az egyetlen
+lépcső hozzá a labor belsejéből indul. Az app egy helyiségen át csak egy
+szinten belül vezet (`via`), szinteken át nem — ez a modell korlátja, nem az
+adaté. A TB-ben a mosdós porta-via idején a portától az I. emeletre az út a
+II. emeleten át ment (0→1→2→1, az útvonalak összhossza 5080 m); a via nélkül
+egyenesen megy (3865 m), a zónákkal (lásd lejjebb) 2806 m.
+
+**Helyiségek az IFC zónáiból: `tools/ifc-zonak.py` (TB, 2026-12).** A TB
+újraexportja az első, amelyben az Archicad zónái is benne vannak
+(`IfcSpace`: kód a `Name`-ben, név a `LongName`-ben, kategória a zóna
+típusában), a falak, ajtók, ablakok, födémek és lépcsők a saját IFC-típusukkal
+(`IfcWall`, `IfcDoor`, `IfcStair`…, a karok `IfcMember`), és a
+helyiséghatárok (`IfcRelSpaceBoundary`, „IFC Space boundaries: On”). Mind a
+három kellett, és egy köztes export mindig kihagyott valamit (a típusos
+exportból a zónák maradtak ki, mert a zónaréteg nem volt látható). Ami
+ebből jött:
+- **A helyiség alakja a zónáé.** A táblához ±3%-on belül a zónák 114/115-e
+  esik, a tervlapból kivágott sokszögeké 94/111 volt; ahol a kettő nagyon
+  eltért (14 helyiség, átfedés 80% alatt), mindenütt a kivágás tévedett: az
+  I. emeleti fő folyosó (`TB10EK1`) 4,5 m² volt az 51,2 helyett, a „NŐI WC”
+  (`TB00F27`) sokszöge a `TB00FK4` közlekedő helyén állt. Négy helyiséget
+  csak a zóna ismer: a keleti szélfogót (`TB00FK1`), két közlekedőt
+  (`TB00FK3`, `FK5`) és egy lépcsőházat (`TB10EL2`). A név, a kategória és a
+  terület a tábláé marad (egyik sem tért el).
+- **A maszk a zónák közlekedőiből épül újra, a régihez NEM ad hozzá** (az
+  `ifc-helyisegek.py`-val ellentétben): a régi a hibás sokszögekből épült.
+- **A felirat helye a súlypont, ha az ugyanolyan mélyen bent van**
+  (`felirat()`): a legbelső pont (polylabel) egy széles téglalapnál a
+  középvonal bármelyik pontja lehet, és az I. emeleten balra csúszott, a
+  középre igazított név átlógott a szomszéd terembe.
+- **Az ajtó két oldalát a helyiséghatár dönti el, ahol az ajtó két zónával
+  szerepel benne** (`ifc-epulet.py`, 101 ajtó). A geometria egy sarokajtónál
+  a harmadik szomszédot is kiadhatta (a pincei `TBX1P15`-öt a P16 felé
+  kötötte, a határ szerint a P14-re nyílik). A helyiséghatárok viszont nem
+  teljesek: a 156 ajtóból 31 nincs bennük, 22-nek csak az egyik oldala, és
+  ahol hallgatnak, ott marad a geometria (a `TB00F12` folyosóajtaja így
+  van meg). Összevetve: 75 helyiségnél egyezik, ahol eltér, ott a határból
+  hiányzik az ajtó.
+- **Az `ifc-epulet.py` a típusos elemeket is ismeri** (`falak()`,
+  `lepcsokarok()`): a proxyként exportált épületeken ugyanúgy fut.
+- Mérve (a portától, a valódi appban): elérhető 108/111 → 112/115, az
+  útvonalak összhossza 3865 → 2806 m (a hiányzó folyosók miatt az utak
+  kerültek), a lépcsős gráf 14 éle nem változott.
+A sorrend a zónás IFC-vel: `ifc-zonak.py` → `ifc-epulet.py --lepcso`
+(ugyanarra az IFC-re; a kettő a TB-n két külön exportból is ment, a
+GlobalId-k és a koordináták egyeztek).
 
 **A régi négyre (OD, FF, FK, OC) nem futtattuk le**, mert mérve nem jobb:
 az OD, az FF és az FK elérhetősége ugyanannyi (97, 99, 88%), az OC-é 97-ről
@@ -1465,7 +1508,8 @@ oda nem érnek fel. Az OD −2. szintjét sem hozza be: az IFC karjai sem kötik
 egészíti ki: ahol az IFC-ből szint hiányzik, ott ne használd.
 
 A többi IFC-s épület, és hogy miért nem nyílt meg, a `docs/ATADAS.md`-ben.
-A sorrend: `tervlap-batch.py` → `ifc-helyisegek.py` → `ifc-epulet.py --lepcso`.
+A sorrend: `tervlap-batch.py` → `ifc-helyisegek.py` → `ifc-epulet.py --lepcso`;
+ha az IFC-ben vannak zónák, az `ifc-helyisegek.py` helyett az `ifc-zonak.py`.
 
 **A lépcső és a lift az IFC-ben: benne van, csak nem ott, ahol keresnéd.**
 Ez a fájl korábban azt írta, hogy az IFC-ben nincs lift, és a lépcsőknek
@@ -1628,6 +1672,9 @@ OE-OA.ifc                                  --ifc-lepcsok.py--> D: flights
 OE_OD.ifc, OE_FF.ifc, OE_FK.ifc, OE_OC.ifc (2026) --ifc-epulet.py--> data/epuletek/<kód>.json: doors, via, flights
     tervlap-batch.py kimenete + OE_OB/TB/YC.ifc --ifc-helyisegek.py--> sokszögek, maszk (gazdátlan padló)
                                             --ifc-epulet.py --lepcso--> + stairs az IFC karjaiból
+OE_TB.ifc (2026-12, zónákkal, típusos elemekkel, helyiséghatárokkal)
+                                            --ifc-zonak.py--> data/epuletek/tb.json: rooms, masks
+                                            --ifc-epulet.py --lepcso--> doors, via, stairs, flights
 ```
 
 A térkép (`D`) kézzel nem szerkesztendő: a régi generátor adatára a fenti
