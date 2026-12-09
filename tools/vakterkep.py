@@ -35,6 +35,11 @@ fájlba, FELIRAT NÉLKÜL (ezért vak), a többi kulcshoz nem nyúl:
   OSM-ből (Overpass), a település határára vágva: autópálya és gyorsút
   (`motorway`, `trunk`), főút (`primary`; a kisebb városokban a `secondary`
   is), vasút és HÉV (`railway=rail`, `light_rail`, mellékvágány nélkül).
+- `<település>.mellekutak`: a házak léptékére a kisebb utak (Budapesten
+  `secondary` és `tertiary`, a kisebb városokban `tertiary`): az OSM-ben a
+  Bécsi út az OA előtt nem főút (a főúti szakasza 1,2 km-re kezdődik), és a
+  campus képén a ház melletti út hiányzott. Külön lekérdezés, hogy a
+  főhálózat már letöltött válasza érvényes maradjon.
 
 Az utak és a vasút a Natural Earth-ből CSAK az ország képére valók: 1:10
 millióban egy út száz métereket–egy kilométert téved, egy város képén a
@@ -99,6 +104,8 @@ OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.sy
 # épp az a fő út.
 VAROS_UTAK = {"bp": ("motorway|trunk", "primary"), "fehervar": ("motorway|trunk", "primary|secondary"),
               "nagymaros": ("motorway|trunk", "primary|secondary")}
+# a házak léptékére a kisebb utak, külön lekérdezésben (lásd a fejlécet)
+VAROS_MELLEK = {"bp": "secondary|tertiary", "fehervar": "tertiary", "nagymaros": "tertiary"}
 VASUT_OSM = "rail|light_rail"   # a HÉV light_rail; a villamos és a metró nem (sűrű, illetve föld alatti)
 OSM_FORRAS = "; a városok úthálózata és vasútja: OpenStreetMap (Overpass)"
 DUNA_NEVEK = {"Danube", "Donau", "Duna", "Soroksari Duna", "Soroksári-Duna"}
@@ -121,11 +128,16 @@ def gyuruk(g):
     return [x for h in getattr(g, "geoms", []) for x in gyuruk(h)]
 
 
+class OverpassHiba(Exception):
+    pass
+
+
 class Letolto:
     """Letöltés gyorsítótárral; a Nominatimnál a szabály szerint legfeljebb
     egy kérés másodpercenként, és korlátnál (429, 503, 629) egyre tovább vár."""
-    def __init__(self, cache):
+    def __init__(self, cache, overpass_halozat=True):
         self.cache = cache
+        self.overpass_halozat = overpass_halozat
         if cache: os.makedirs(cache, exist_ok=True)
 
     def _fajl(self, kulcs):
@@ -149,7 +161,17 @@ class Letolto:
 
     def overpass(self, kulcs, q):
         f = os.path.join(self.cache, self.overpass_nev(kulcs, q)) if self.cache else None
-        if f and os.path.exists(f): return json.load(open(f))
+        if f and os.path.exists(f):
+            # kézzel bemásolt válasz is lehet: egy túlterhelt tükör HTML-hibalapot
+            # ad 200-zal, azt nem vesszük adatnak
+            try:
+                d = json.load(open(f, encoding="utf-8-sig"))
+            except ValueError:
+                raise OverpassHiba(f"{f}: nem JSON (hibalap?)")
+            if "elements" not in d or d.get("remark"):
+                raise OverpassHiba(f"{f}: Overpass-hiba ({d.get('remark', 'nincs benne elements')})")
+            return d
+        if not self.overpass_halozat: raise OverpassHiba(f"nincs a --cache-ben: {self.overpass_nev(kulcs, q)}")
         hibak = []
         for url in OVERPASS:
             try:
@@ -160,8 +182,7 @@ class Letolto:
             except (urllib.error.URLError, OSError, ValueError) as e:
                 hibak.append(f"{url}: {e}")
         else:
-            raise SystemExit("az Overpass nem érhető el (" + "; ".join(hibak) + ");\n"
-                             "a --overpass-szkript kiírja a letöltést egy másik gépre")
+            raise OverpassHiba("az Overpass nem érhető el (" + "; ".join(hibak) + ")")
         if f: json.dump(d, open(f, "w"))
         return d
 
@@ -243,14 +264,31 @@ def tavak(dl, orszag):
     return ki
 
 
-def varos_lekerdezes(M, kulcs):
-    """A település befoglalójára (kis ráhagyással) az utak és a vasút; a
-    határra vágás utána, a geometrián."""
+def varos_bb(M, kulcs):
+    """A település befoglalója (kis ráhagyással); a határra vágás utána, a geometrián."""
     xs = [p[0] for g in M[kulcs]["hatar"] for p in g]; ys = [p[1] for g in M[kulcs]["hatar"] for p in g]
-    bb = f"{min(ys) - 0.005:.4f},{min(xs) - 0.005:.4f},{max(ys) + 0.005:.4f},{max(xs) + 0.005:.4f}"
+    return f"{min(ys) - 0.005:.4f},{min(xs) - 0.005:.4f},{max(ys) + 0.005:.4f},{max(xs) + 0.005:.4f}"
+
+
+def varos_lekerdezes(M, kulcs):
+    """Az utak és a vasút. A szöveg a letöltött válasz NEVE is (a lenyomata):
+    ha változik, a már letöltött fájl érvényét veszti."""
+    bb = varos_bb(M, kulcs)
     nagy, kozep = VAROS_UTAK[kulcs]
     return (f'[out:json][timeout:300];(way["highway"~"^({nagy}|{kozep})$"]({bb});'
             f'way["railway"~"^({VASUT_OSM})$"][!"service"]({bb}););out geom;')
+
+
+def mellek_lekerdezes(M, kulcs):
+    return f'[out:json][timeout:300];way["highway"~"^({VAROS_MELLEK[kulcs]})$"]({varos_bb(M, kulcs)});out geom;'
+
+
+def overpass_feladatok(M):
+    """(a válasz fájlneve, lekérdezés) — ugyanaz a név, amit a --cache vár."""
+    for kulcs in VAROS_UTAK:
+        if kulcs not in M: continue
+        yield Letolto.overpass_nev(kulcs, varos_lekerdezes(M, kulcs)), varos_lekerdezes(M, kulcs)
+        yield Letolto.overpass_nev(kulcs + "-mellek", mellek_lekerdezes(M, kulcs)), mellek_lekerdezes(M, kulcs)
 
 
 def varosi_reteg(elemek, hatar, jo):
@@ -261,9 +299,17 @@ def varosi_reteg(elemek, hatar, jo):
 
 
 def varosi_utak(dl, M):
+    """Településenként; amelyiknek nincs adata, annak a korábbi rétege marad
+    (a nagy Overpass-válaszok külön-külön jönnek le, gyakran nem egyszerre)."""
+    hiany = []
     for kulcs, (nagy, kozep) in VAROS_UTAK.items():
         if kulcs not in M: continue
-        el = dl.overpass(kulcs, varos_lekerdezes(M, kulcs))["elements"]
+        try:
+            el = dl.overpass(kulcs, varos_lekerdezes(M, kulcs))["elements"]
+        except OverpassHiba as e:
+            print(f"  {kulcs}: NINCS ADAT, a korábbi réteg marad — {e}")
+            hiany.append(kulcs)
+            continue
         hatar = unary_union([Polygon(g).buffer(0) for g in M[kulcs]["hatar"]])
         hw = lambda t, minta: re.fullmatch(minta, t.get("highway", "")) is not None
         M[kulcs]["autopalyak"] = varosi_reteg(el, hatar, lambda t: hw(t, nagy))
@@ -273,27 +319,109 @@ def varosi_utak(dl, M):
         pont = lambda l: sum(len(x) for x in l)
         print(f"  {kulcs}: {len(el)} OSM-vonal → autópálya {pont(M[kulcs]['autopalyak'])}, "
               f"főút {pont(M[kulcs]['foutak'])}, vasút {pont(M[kulcs]['vasutak'])} pont")
+        try:
+            el = dl.overpass(kulcs + "-mellek", mellek_lekerdezes(M, kulcs))["elements"]
+        except OverpassHiba as e:
+            print(f"  {kulcs} mellékútjai: NINCS ADAT, a korábbi réteg marad — {e}")
+            hiany.append(kulcs + "-mellek")
+            continue
+        M[kulcs]["mellekutak"] = varosi_reteg(el, hatar, lambda t: hw(t, VAROS_MELLEK[kulcs]))
+        print(f"  {kulcs}: {len(el)} OSM-vonal → mellékút {pont(M[kulcs]['mellekutak'])} pont")
+    if hiany:
+        print("  hiányzik: " + ", ".join(hiany) + " — a --overpass-szkript kiírja a letöltést egy másik gépre")
+
+
+PS1 = r"""# oemap: a varosi utak es vasut letoltese az Overpassbol (nyilvanos OSM-adat).
+# A tools/vakterkep.py --overpass-ps1 irta ki. Futtatas PowerShellben, ebben a mappaban:
+#   powershell -ExecutionPolicy Bypass -File overpass-letolt.ps1
+# A valaszok az ovc mappaba kerulnek. Ujra futtatva a mar meglevo, ep fajlokat kihagyja.
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$ua = '__UA__'
+$urls = @(__URLS__)
+$feladatok = @(
+__FELADATOK__
+)
+New-Item -ItemType Directory -Force -Path ovc | Out-Null
+# ep valasz: JSON az "elements" kulccsal, vegig letoltve (a vegen "}"), es a
+# legfelso szinten Overpass-hiba ("remark") nelkul; egy tulterhelt tukor
+# HTML-hibalapot is adhat, azt nem fogadjuk el
+function Jo($f) {
+  if (-not (Test-Path $f)) { return $false }
+  if ((Get-Item $f).Length -lt 100) { return $false }
+  $fej = (Get-Content $f -TotalCount 15 -Encoding UTF8) -join ' '
+  if ($fej -notmatch '"elements"') { return $false }
+  $veg = @(Get-Content $f -Tail 30 -Encoding UTF8 | Where-Object { $_.Trim() -ne '' })
+  if ($veg.Count -eq 0 -or $veg[-1].Trim() -ne '}') { return $false }
+  if (@($veg | Where-Object { $_ -match '^  "remark"' }).Count -gt 0) { return $false }
+  return $true
+}
+$hiany = @()
+foreach ($j in $feladatok) {
+  $ki = Join-Path 'ovc' $j.f
+  $tmp = "$ki.resz"
+  if (Jo $ki) { Write-Host "$($j.f): mar megvan, kihagyom"; continue }
+  $ok = $false
+  # harom kor: a szerverek terhelese (502, 504, 429) percek alatt elmulik
+  for ($kor = 1; $kor -le 3 -and -not $ok; $kor++) {
+    if ($kor -gt 1) { $v = 90 * ($kor - 1); Write-Host "  varok $v masodpercet, aztan ujra"; Start-Sleep -Seconds $v }
+    foreach ($u in $urls) {
+      Write-Host "$($j.f)  <-  $u"
+      try {
+        Invoke-WebRequest -Uri $u -Method Post -Body @{ data = $j.q } -UserAgent $ua -TimeoutSec 900 -OutFile $tmp -UseBasicParsing
+        if (Jo $tmp) { Move-Item -Force $tmp $ki; Write-Host "  rendben: $((Get-Item $ki).Length) bajt"; $ok = $true; break }
+        Write-Host "  hibas valasz ($((Get-Item $tmp).Length) bajt)"
+      } catch { Write-Host "  hiba: $($_.Exception.Message)" }
+    }
+  }
+  if (Test-Path $tmp) { Remove-Item -Force $tmp }
+  if (-not $ok) { $hiany += $j.f }
+}
+Write-Host ""
+if ($hiany.Count -gt 0) {
+  Write-Host "Nem sikerult: $($hiany -join ', ')"
+  Write-Host "Futtasd ujra kesobb: a meglevoket kihagyja, csak ezeket probalja."
+} else { Write-Host "Kesz: minden fajl megvan." }
+Write-Host "Az ovc mappa .json fajljait kuldd el."
+"""
+
+
+def ps1_szkript(feladatok):
+    sor = []
+    for nev, q in feladatok:
+        assert "'" not in q and "'" not in nev
+        sor.append(f"  @{{ f = '{nev}'; q = '{q}' }}")
+    return (PS1.replace("__UA__", UA).replace("__URLS__", ",".join(f"'{u}'" for u in OVERPASS))
+            .replace("__FELADATOK__", "\n".join(sor)).replace("\n", "\r\n"))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("helyek", help="data/helyek.json (helyben frissül)")
     ap.add_argument("--cache", help="a letöltések helyi tárolója (újrafuttatáshoz)")
+    ap.add_argument("--overpass-cache-bol", action="store_true",
+                    help="az Overpasst nem kérdezi, csak a --cache-be másolt válaszokat használja")
     ap.add_argument("--overpass-szkript", metavar="KÖNYVTÁR",
                     help="csak kiírja az Overpass-letöltés curl-szkriptjét (a válaszok ebbe a könyvtárba kerülnek)")
+    ap.add_argument("--overpass-ps1", action="store_true",
+                    help="csak kiírja ugyanezt PowerShellre (Windowsra, WSL nélkül); a válaszok az ovc mappába kerülnek")
     a = ap.parse_args()
     H = json.load(open(a.helyek, encoding="utf-8"))
     M = H["terkep"]
     if a.overpass_szkript:
         print("set -e\nmkdir -p " + a.overpass_szkript)
-        for kulcs in VAROS_UTAK:
-            q = varos_lekerdezes(M, kulcs)
-            ki = f"{a.overpass_szkript}/{Letolto.overpass_nev(kulcs, q)}"
-            print(f"for u in {' '.join(OVERPASS)}; do curl -sS --fail -m 900 -A '{UA}' "
-                  f"--data-urlencode 'data={q}' \"$u\" -o {ki} && break; done; test -s {ki}")
+        for nev, q in overpass_feladatok(M):
+            ki = f"{a.overpass_szkript}/{nev}"
+            print(f"test -s {ki} || for u in {' '.join(OVERPASS)}; do curl -sS --fail -m 900 -A '{UA}' "
+                  f"--data-urlencode 'data={q}' \"$u\" -o {ki} && grep -q '\"elements\"' {ki} && break; "
+                  f"rm -f {ki}; done; test -s {ki}")
+        return
+    if a.overpass_ps1:
+        sys.stdout.write(ps1_szkript(overpass_feladatok(M)))
         return
     orszag = Polygon(M["orszag"]["hatar"][0]).buffer(0)
-    dl = Letolto(a.cache)
+    dl = Letolto(a.cache, overpass_halozat=not a.overpass_cache_bol)
 
     print("megyék (Natural Earth):")
     M["orszag"]["megyek"] = megyehatarok(dl, orszag)

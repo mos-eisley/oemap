@@ -71,8 +71,9 @@ SB, SC, UV) nincs helye a térképen — a nyilvántartásban címük sincs —,
 listában „Hely nélkül” alatt állnak. A térkép alatta egy letisztult, felirat
 nélküli **vaktérkép**: az ország képén a megyehatárok, a fő folyók, a tavak,
 az autópályák, a főutak és a fő vasútvonalak (Natural Earth, közkincs; a
-főutak telefonon egy fokkal beljebb), Budapest fölött a kerülethatárok, Székesfehérvár
-mellett a Velencei-tó. A panel a térképet követi: ha a képet kézzel egy másik
+főutak telefonon egy fokkal beljebb), Budapest fölött a kerülethatárok és a
+város saját úthálózata és vasútja (OpenStreetMap), Székesfehérvár mellett a
+Velencei-tó. A panel a térképet követi: ha a képet kézzel egy másik
 városra viszed, a panel annak a listájára vált.
 
 **Alapértelmezett épület.** Egy megnyitható épület adatlapján „Legyen ez az alapértelmezett”:

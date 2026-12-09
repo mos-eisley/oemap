@@ -144,7 +144,9 @@ run("jelenet", async ({ t, browser, base }) => {
       return { db: (u.getAttribute("d").match(/M/g) || []).length, op: +(u.style.opacity || 1),
                bent: r.right > H.left && r.left < H.right && r.bottom > H.top && r.top < H.bottom }; };
     return { megye: reteg("jMegye"), folyo: reteg("jFolyo"), to: reteg("jTo"), ker: reteg("jKerulet"),
-             autop: reteg("jAutop"), fout: reteg("jFout"), vasut: reteg("jVasut"), mpp: Math.round(jelMpp()) }; });
+             autop: reteg("jAutop"), fout: reteg("jFout"), vasut: reteg("jVasut"),
+             vautop: reteg("jVAutop"), vfout: reteg("jVFout"), vvasut: reteg("jVVasut"), vmellek: reteg("jVMellek"),
+             mpp: Math.round(jelMpp()) }; });
   const vo = await vak();
   t("az ország képén a vaktérkép: megyehatárok, fő folyók és tavak, teljesen kirajzolva, a képen",
     vo.megye && vo.megye.db >= 30 && vo.megye.op > 0.95 && vo.megye.bent && vo.folyo && vo.folyo.db >= 10 && vo.folyo.op > 0.95
@@ -156,6 +158,8 @@ run("jelenet", async ({ t, browser, base }) => {
   t("az ország képén az autópályák és a fő vasútvonalak is kint vannak, a főutak telefonon még nem",
     vo.autop && vo.autop.db >= 5 && vo.autop.op > 0.95 && vo.autop.bent && vo.vasut && vo.vasut.db >= 10 && vo.vasut.op > 0.95
       && vo.vasut.bent && !vo.fout, JSON.stringify(vo));
+  t("a városok OSM-úthálózata az ország képén még nincs kint (ott a Natural Earth-é áll)",
+    !vo.vautop && !vo.vfout && !vo.vvasut && !vo.vmellek, JSON.stringify(vo));
   await p.evaluate(() => { JEL.k *= 2; jelFrissit(); }); await nyugodt(p);
   const vo2 = await vak();
   t("egy fokkal beljebb a főutak is előjönnek, az autópályák és a vasút mellett",
@@ -167,6 +171,13 @@ run("jelenet", async ({ t, browser, base }) => {
   t("Budapest fölött a kerülethatárok állnak, az országos rétegek (megye, folyó, út, vasút) már nem",
     vb.ker && vb.ker.db >= 20 && vb.ker.op > 0.9 && vb.ker.bent && !vb.megye && !vb.folyo && !vb.autop && !vb.fout && !vb.vasut,
     JSON.stringify(vb));
+  /* Élesben: „rakd rá a városi utakat is”. Az országos (1:10 milliós) út a
+     város képén a házakon futna át: itt a város saját hálózata áll, az
+     OSM-ből — autópálya és gyorsút, főút, vasút és HÉV. A mellékutak még
+     nem: a város egészén sűrű háló volna, azok a házak lépcsőjén jönnek. */
+  t("Budapest fölött a város saját úthálózata áll (autópálya, főút, vasút az OSM-ből), a mellékutak még nem",
+    vb.vautop && vb.vautop.op > 0.9 && vb.vautop.bent && vb.vfout && vb.vfout.db >= 30 && vb.vfout.op > 0.9 && vb.vfout.bent
+      && vb.vvasut && vb.vvasut.db >= 30 && vb.vvasut.op > 0.9 && vb.vvasut.bent && !vb.vmellek, JSON.stringify(vb));
   const b = await allapot(p);
   t("Budapest fölé érve a kamera megdől", b.dol > 10 && b.dol <= 52, String(b.dol));
   t("a nagyítás nőtt (kevesebb méter esik egy képpontra)", b.mpp < o.mpp / 10, `${o.mpp} → ${b.mpp}`);

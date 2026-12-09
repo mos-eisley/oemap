@@ -79,9 +79,14 @@ adata — és a `PORTA` táblában a portája —, az megnyithatóvá válik.
   boundaries, Type Mapping, liftek, minden réteg.
 - **Utak és vasút az ország képén** (2026-12-07, `tools/vakterkep.py`):
   autópálya, főút és a fő vasútvonalak (Natural Earth), az országos
-  rétegekkel együtt halványulnak el a település felé. Városi léptékű út és
-  vasút OSM-ből (Overpass) jöhetne, de az innen nem volt elérhető (a kimenő
-  proxy bontotta a kapcsolatot) — ez a következő lépés, ha elérhető lesz.
+  rétegekkel együtt halványulnak el a település felé.
+- **Utak és vasút a városok képén** (2026-12-09, `tools/vakterkep.py`, OSM,
+  Overpass): Budapesté kész. Az Overpass innen nem érhető el, a letöltés egy
+  másik gépen fut (`--overpass-ps1`, `--overpass-szkript`). Hiányzik még
+  Székesfehérvár és Nagymaros úthálózata és a mellékutak (a házak
+  lépcsőjére): a következő lépés, hogy a letöltő szkript ezeket is lehozza,
+  utána a `vakterkep.py --cache <a válaszok> --overpass-cache-bol`. Részletek
+  a CLAUDE.md „Városi léptéken a város saját úthálózata” pontjában.
 - **Tömeg a helyszínrajzokból** (2026-12-03, `tools/helyszinrajz-tomeg.py`):
   kilenc ház, amelynek az OSM-ben nincs körvonala (BA, BB, BF, OB, TA, TB,
   TN, TT, YC), a tervtári alaprajza körvonalával áll a térképen, a

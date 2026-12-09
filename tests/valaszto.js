@@ -105,6 +105,18 @@ run("térképes választó", async ({ t, ctx, browser, base }) => {
     utAdat.autop >= 5 && utAdat.fout >= 20 && utAdat.vasut >= 10
       && utAdat.autopKilog <= 400 && utAdat.foutKilog <= 400 && utAdat.vasutKilog <= 400, JSON.stringify(utAdat));
   t("a Natural Earth (közkincs) forrásként is ki van írva az adatban", /Natural Earth/.test(hely.forras || ""), hely.forras);
+  /* A városok saját úthálózata és vasútja (OSM, Overpass), a település
+     határára vágva: a ~10 m-es kerekítésen túl semmi nem lóghat ki. */
+  const varUt = {};
+  for (const k of ["bp", "fehervar", "nagymaros"]) {
+    const m = hely.terkep[k]; if (!m || !m.autopalyak) continue;
+    varUt[k] = { autop: m.autopalyak.length, fout: m.foutak.length, vasut: m.vasutak.length, mellek: (m.mellekutak || []).length,
+      kilog: Math.max(...["autopalyak", "foutak", "vasutak", "mellekutak"].map(r => kilog(m[r], m.hatar))) };
+  }
+  t("Budapest saját úthálózata és vasútja megvan (autópálya, főút, vasút), és a város határán belül marad",
+    varUt.bp && varUt.bp.autop >= 10 && varUt.bp.fout >= 50 && varUt.bp.vasut >= 50
+      && Object.values(varUt).every(v => v.kilog <= 30), JSON.stringify(varUt));
+  t("a városok úthálózatának forrása (OSM, Overpass) ki van írva az adatban", /Overpass/.test(hely.forras || ""), hely.forras);
 
   /* ---- a térkép földrajza, a kirajzolt képen ---- */
   const p = await open(ctx, base, { settle: 600 });
