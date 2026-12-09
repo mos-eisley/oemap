@@ -1094,6 +1094,15 @@ visszakicsinyíti: a kép ugyanaz, a textúra d-szer sűrűbb. Amit tudni kell:
   volt (77 ms) — kevés texelt kellett mintázni —, és pont ettől volt életlen.
 - A sűrűségtől a kép nem mozdulhat: a `tests/sharp.js` a terem helyét is
   méri, nem csak az éleket.
+- **Az élességet az él saját kontrasztjához mérjük** (a lépés / a 7×7-es
+  környezet fényességtartománya, 95. percentilis), nem a kivágás teljes
+  tartományához. Az utóbbi a rajz színeitől függött: a falitábla színeivel
+  a nagyított kivágás legélesebb éle (fehér fal, szürkéskék terem) a
+  tartomány kétharmadát fogta át, és éles képre is az alapnagyításhoz mért
+  0,7-es arány alá esett — a régi színekkel is épp a határon állt (0,58 a
+  0,581-hez). Helyi kontraszttal: régi színek 0,85 / 0,66 / 0,28, új színek
+  0,87 / 0,70 / 0,35 (alap / nagyítva / felnyújtva); a sűrítést kikapcsolva
+  nagyítva és felnyújtva egyaránt 0,35, a teszt bukik.
 
 **A mérőkörnyezet szoftveres.** A tesztböngésző SwiftShaderrel fut, GPU
 nélkül. Teljesítménymérésnél az abszolút számok jóval rosszabbak egy valódi

@@ -12,9 +12,18 @@
    - csak az aktív szintnél, és telefonon nem. */
 const { run, open, DESKTOP, PHONE } = require("./lib");
 
-/* A legélesebb élek egy képpontnyi lépése a kivágás kontrasztjához képest
-   (a gradiens 99,9. percentilise / a fényesség terjedelme). Éles élnél ~0,7–0,9,
-   m-szeresen felnyújtott textúránál nagyjából 1/m-ed része. */
+/* A legélesebb élek egy képpontnyi lépése az él SAJÁT kontrasztjához képest:
+   a lépés / a 7×7-es környezet fényességtartománya, a legalább 40 egységnyi
+   kontrasztú pontokon, ezek 95. percentilise. Éles élnél ~0,7–0,9,
+   m-szeresen felnyújtott textúránál nagyjából 1/m-ed része.
+   Korábban a kivágás TELJES fényességtartományához mértünk, és ez a rajz
+   színeitől függött: a falitábla színeivel (fehér fal, halványkék és
+   sötétkék terem) a nagyított kivágás legélesebb éle a fehér fal és a
+   szürkéskék terem közt fut, a tartománynak csak kétharmada — tökéletesen
+   éles élre is 0,58 jött ki, az alapnagyításhoz mért 0,7-es arány alatt. A
+   régi színekkel ugyanez a mérés 0,58/0,83 volt, épp a határon. Helyi
+   kontraszttal (ugyanazokon a képeken): régi színek 0,85 / 0,66 / 0,28,
+   új színek 0,87 / 0,70 / 0,35 (alap / nagyítva / felnyújtva). */
 async function elesseg(p, clip) {
   const png = (await p.screenshot({ clip })).toString("base64");
   const q = await p.context().newPage();
@@ -25,12 +34,15 @@ async function elesseg(p, clip) {
     const { data, width:w, height:h } = g.getImageData(0, 0, c.width, c.height);
     const L = new Float32Array(w * h);
     for (let i = 0; i < w * h; i++) L[i] = .299 * data[4*i] + .587 * data[4*i+1] + .114 * data[4*i+2];
-    const gr = [];
-    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
-      const i = y * w + x; gr.push(Math.abs(L[i+1] - L[i]), Math.abs(L[i+w] - L[i])); }
-    gr.sort((a, b) => a - b);
-    const s = Array.from(L).sort((a, b) => a - b);
-    return { el:gr[Math.floor(gr.length * .999)] / (s[Math.floor(s.length * .998)] - s[Math.floor(s.length * .002)]), L:Array.from(L) };
+    const R = 3, MIN = 40, ar = [];
+    for (let y = R; y < h - R - 1; y++) for (let x = R; x < w - R - 1; x++) {
+      const i = y * w + x; let mn = 255, mx = 0;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const v = L[i + dy * w + dx]; if (v < mn) mn = v; if (v > mx) mx = v; }
+      if (mx - mn < MIN) continue;
+      ar.push(Math.max(Math.abs(L[i+1] - L[i]), Math.abs(L[i+w] - L[i])) / (mx - mn));
+    }
+    ar.sort((a, b) => a - b);
+    return { el:ar.length ? ar[Math.floor(ar.length * .95)] : 0, L:Array.from(L) };
   }, "data:image/png;base64," + png);
   await q.close();
   return v;
