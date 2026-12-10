@@ -696,9 +696,10 @@ button{cursor:pointer;background:none;border:0}
 /* Közlekedés: az út meleg, tompa narancs (az autópálya erősebb és
    vastagabb), a vasút a tinta színéből kevert, szaggatott vonal — a
    térképek megszokott jele, és így a tömör szürke megyehatártól is elválik. */
-.jAutop,.jFout,.jVasut,.jVAutop,.jVFout,.jVVasut{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.jAutop,.jFout,.jVasut,.jVAutop,.jVFout,.jVVasut,.jVMellek{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .jAutop,.jVAutop{stroke:#e0895a}
 .jFout,.jVFout{stroke:#ebb48a}
+.jVMellek{stroke:#f2d2b8;stroke:color-mix(in srgb,#ebb48a 55%,var(--surface))}
 .jVasut,.jVVasut{stroke:var(--muted);stroke:color-mix(in srgb,var(--ink) 48%,var(--surface));stroke-dasharray:5 2.5;stroke-linecap:butt}
 /* A ház tömegének oldallapjai a saját fényüket kapják (--f a normálisból).
    A keverékek az --ink felől: sötét témában a 3–8%-os árnyalat alig vált el
@@ -4226,6 +4227,7 @@ const JEL_MPP_NEV = 15;
 const JEL_VT0 = 230;            // a települések modellje eddig tűnik át a csoportokéba (JEL_MPP_VAROS-tól)
 const JEL_KER_MPP = 80;         // a budapesti kerülethatárok eddigre jönnek elő (JEL_MPP_VAROS-tól)
 const JEL_FOUT_MPP0 = 1200, JEL_FOUT_MPP1 = 800;  // a főutak e kettő közt úsznak be (telefonon az ország képén még nem)
+const JEL_MELLEK_MPP0 = 10, JEL_MELLEK_MPP1 = 5;  // a városok mellékútjai: a házak lépcsőjére úsznak be
 const JEL_MORPH0 = 10;          // innen tűnik át a csoport kis mása a valódi házakba…
 const JEL_MORPH1 = 5;           // …és eddigre csak a házak állnak
 const JEL_GORGO_TAU = 70;       // ms: a görgős és a gombos nagyítás simítása
@@ -4344,6 +4346,40 @@ function jelReteg(l){
     return {p, bb:[a,b,c,d]}; });
   JEL_RETEG.set(l,r); return r;
 }
+/* Részletességi szintek: távolról a vonal egyszerűsített változata (fél
+   képpont tűréssel, a képen nem látszik a különbség). A városok úthálózata
+   a település → csoport átmenetben (300–230 m/képpont) már kint van, és ott
+   az egész város pár száz képpont: a teljes részletességgel a jelenet egy
+   képkockája annyival tovább tartott, hogy a címkék áttűnése egy
+   képkockán 0,35-öt lépett (a jelenet.js 0,3-et enged). Szaggatott vonalra
+   (vasút, kerülethatár) NEM: a csúcsok elhagyása a vonal hosszát, és vele a
+   szaggatás fázisát is elcsúsztatja, és a szintváltás pillanatában a
+   szaggatás végigrebbenne a vonalon. */
+const JEL_LOD=[8,16,32,64,128,256];   // m: a tűrés lépcsői
+function jelEgyszerusit(p,tol){
+  if(p.length<3) return p;
+  const tart=new Uint8Array(p.length), t2=tol*tol, verem=[[0,p.length-1]];
+  tart[0]=tart[p.length-1]=1;
+  while(verem.length){
+    const [i,j]=verem.pop(), [ax,ay]=p[i], dx=p[j][0]-ax, dy=p[j][1]-ay, L=dx*dx+dy*dy;
+    let m=-1, md=t2;
+    for(let k=i+1;k<j;k++){
+      const u=L?Math.max(0,Math.min(1,((p[k][0]-ax)*dx+(p[k][1]-ay)*dy)/L)):0;
+      const ex=ax+u*dx-p[k][0], ey=ay+u*dy-p[k][1], d=ex*ex+ey*ey;
+      if(d>md){ md=d; m=k; }
+    }
+    if(m>0){ tart[m]=1; verem.push([i,m],[m,j]); }
+  }
+  return p.filter((_,k)=>tart[k]);
+}
+function jelRetegSzint(r,mpp,zart){
+  let tol=0; for(const t of JEL_LOD) if(t<=mpp/2) tol=t;
+  if(!tol) return r.p;
+  const lod=r.lod||(r.lod={});
+  let q=lod[tol];
+  if(!q){ q=jelEgyszerusit(r.p,tol); if(zart&&q.length<4) q=r.p; lod[tol]=q; }
+  return q;
+}
 /* A jelenet SVG-je a pillanatnyi kamerából. Minden képkockán újraépül: az
    ország határa 352 pont, a Duna 168, és a házakból csak a képen lévők
    kerülnek bele (kivágás) — ez kevesebb munka, mint rétegeket tologatni, és
@@ -4364,8 +4400,9 @@ function jelRajz(){
   const lg=Math.log, sima=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); };
   /* A vaktérkép rétegei (tools/vakterkep.py): felirat nélkül, a világ
      koordinátáiban egyszer kiszámolva (jelReteg), és csak ami a képre esik. */
-  const retegUt=(l,zart,cls,st)=>{ let d="";
-    for(const r of jelReteg(l)) if(lathato(r.bb)) d+=ut(r.p.map(w=>P(w[0],w[1],0)),zart);
+  const SZAGG=new Set(["jVasut","jVVasut","jKerulet"]);
+  const retegUt=(l,zart,cls,st)=>{ let d=""; const szint=!SZAGG.has(cls);
+    for(const r of jelReteg(l)) if(lathato(r.bb)) d+=ut((szint?jelRetegSzint(r,mpp,zart):r.p).map(w=>P(w[0],w[1],0)),zart);
     return d?`<path class="${cls}"${st?` style="${st}"`:""} d="${d}"/>`:""; };
   /* Az ország rétegei (megyék, folyók: Natural Earth, 1:10 millió) az ország
      képére pontosak, egy város képén kilométereket tévednének: a település
@@ -4423,17 +4460,25 @@ function jelRajz(){
     svg+=retegUt(M.orszag.autopalyak,0,"jAutop",op+`stroke-width:${(1.8*v).toFixed(2)}px`);
   }
   /* A városoké az OSM-ből (Overpass): ugyanott úsznak be, ahol az országos
-     vonalak kiúsznak, és a házak lépcsőjéig maradnak — ott a ház melletti
-     út (a Bécsi út az OA előtt) a legjobb tájékozódási pont. A vastagság a
-     valódi szélesség felé nő (autópálya ~20 m, főút ~12 m), de egy-két
+     vonalak kiúsznak, és a házak lépcsőjén is maradnak — ott az út a
+     legjobb tájékozódási pont. A vastagság a léptékkel nő, de egy-két
      képpont alá nem megy, különben a város képén eltűnne. */
   const varOp=1-orszOp;
+  /* A mellékutak (Budapesten a secondary és a tertiary) csak a házak
+     lépcsőjén: ott a ház melletti utca a tájékozódási pont (az OSM-ben a
+     Bécsi út az OA előtt nem főút), a város képén viszont sűrű háló volna. */
+  const melOp=varOp*sima((lg(JEL_MELLEK_MPP0)-lg(mpp))/(lg(JEL_MELLEK_MPP0)-lg(JEL_MELLEK_MPP1)));
+  /* A vastagság a valódi szélességnél nagyobb, ahogy a térképeken szokás:
+     a kétpályás út két iránya az OSM-ben két vonal, és vékonyan húzva a
+     ház léptékén két hajszálnak, sínpárnak látszott; így a két pálya egy
+     sávvá ér össze, közelebbről pedig két, valódi pálya marad. */
   if(varOp>0.01) for(const kulcs of ["bp","fehervar","nagymaros"]){
     const m=M[kulcs]; if(!m||!m.autopalyak) continue;
     const op=`opacity:${varOp.toFixed(2)};`, sz=(a,b,c)=>Math.max(a,Math.min(b,c/mpp)).toFixed(2);
+    if(melOp>0.01&&m.mellekutak) svg+=retegUt(m.mellekutak,0,"jVMellek",`opacity:${melOp.toFixed(2)};stroke-width:${sz(0.8,5,10)}px`);
     svg+=retegUt(m.vasutak,0,"jVVasut",op+`stroke-width:${sz(1.1,3,5)}px`);
-    svg+=retegUt(m.foutak,0,"jVFout",op+`stroke-width:${sz(1.2,7,12)}px`);
-    svg+=retegUt(m.autopalyak,0,"jVAutop",op+`stroke-width:${sz(2,10,20)}px`);
+    svg+=retegUt(m.foutak,0,"jVFout",op+`stroke-width:${sz(1.2,8,25)}px`);
+    svg+=retegUt(m.autopalyak,0,"jVAutop",op+`stroke-width:${sz(2,11,35)}px`);
   }
 
   /* Átmenetek. A lépcsők közt a kép nem cserélődik egy csapásra (élesben:
@@ -4775,8 +4820,15 @@ const jelBenne = (d,x,y,m) => !!d&&x>d.l-m&&x<d.r+m&&y>d.t-m&&y<d.b+m;
 const jelBefog = D => { const A=jelReszek(D);
   return { l:Math.min(...A.map(d=>d.l)), r:Math.max(...A.map(d=>d.r)),
            t:Math.min(...A.map(d=>d.t)), b:Math.max(...A.map(d=>d.b)) }; };
+/* Az áttűnés a KÉPKOCKA idejét követi, nem a rajzolás pillanatát: egy
+   képkockán belül kétszer rajzolva (egy gesztus közvetlen nagyítása és a
+   képkocka-hurok) a kettő közti idő — a köztük futó munka — is áttűnésnek
+   számított, és a nehezebb jeleneten (a városok úthálózatával) egy
+   képkockán 0,35-öt lépett. A document.timeline ideje egy képkockán belül
+   állandó: a második rajz már nem léptet. */
+const jelIdo = () => { const t=document.timeline&&document.timeline.currentTime; return t==null?performance.now():+t; };
 function jelElhelyez(elemek){
-  const most=performance.now(), N=JEL.kepkocka, Z=JEL.sz;
+  const most=jelIdo(), N=JEL.kepkocka, Z=JEL.sz;
   const keret={ l:Z.l+2, r:JEL.W-Z.r-2, t:Z.t+2, b:JEL.H-Z.b-2 };
   for(const it of elemek){
     [it.lw,it.lh]=jelCimkeMeret(it.cls+(it.adat?" alatt":""),it.txt);

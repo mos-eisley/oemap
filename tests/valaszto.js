@@ -105,6 +105,38 @@ run("térképes választó", async ({ t, ctx, browser, base }) => {
     utAdat.autop >= 5 && utAdat.fout >= 20 && utAdat.vasut >= 10
       && utAdat.autopKilog <= 400 && utAdat.foutKilog <= 400 && utAdat.vasutKilog <= 400, JSON.stringify(utAdat));
   t("a Natural Earth (közkincs) forrásként is ki van írva az adatban", /Natural Earth/.test(hely.forras || ""), hely.forras);
+  /* A városok saját úthálózata és vasútja (OSM, Overpass), a település
+     határára vágva: a ~10 m-es kerekítésen túl semmi nem lóghat ki. */
+  const varUt = {};
+  for (const k of ["bp", "fehervar", "nagymaros"]) {
+    const m = hely.terkep[k]; if (!m || !m.autopalyak) continue;
+    varUt[k] = { autop: m.autopalyak.length, fout: m.foutak.length, vasut: m.vasutak.length, mellek: (m.mellekutak || []).length,
+      kilog: Math.max(...["autopalyak", "foutak", "vasutak", "mellekutak"].map(r => kilog(m[r], m.hatar))) };
+  }
+  t("Budapest és Székesfehérvár saját úthálózata és vasútja megvan (autópálya, főút, mellékút, vasút), és a város határán belül marad",
+    varUt.bp && varUt.bp.autop >= 10 && varUt.bp.fout >= 50 && varUt.bp.vasut >= 50 && varUt.bp.mellek >= 500
+      && varUt.fehervar && varUt.fehervar.fout >= 20 && varUt.fehervar.vasut >= 3 && varUt.fehervar.mellek >= 10
+      && Object.values(varUt).every(v => v.kilog <= 30), JSON.stringify(varUt));
+  /* A ház léptékén az út a tájékozódási pont: minden háznak kell egy utca a
+     közelében. Az OSM-ben a Bécsi út az OA előtt mellékút (secondary), a
+     főúthálózat 900 m-re van tőle — a mellékutak nélkül a KP 1510, az OA
+     917 m-re állt volna a legközelebbi kirajzolt úttól (mérve, 18 házból 15
+     esett 250 m-en kívül). */
+  const utTav = (l, x, y) => { const c = Math.cos(y * Math.PI / 180); let d = Infinity;
+    for (const g of l || []) for (let i = 1; i < g.length; i++) { const [ax, ay] = g[i - 1], [bx, by] = g[i];
+      const ux = (bx - ax) * c, uy = by - ay, px = (x - ax) * c, py = y - ay, L = ux * ux + uy * uy;
+      const q = L ? Math.max(0, Math.min(1, (px * ux + py * uy) / L)) : 0;
+      d = Math.min(d, Math.hypot(px - q * ux, py - q * uy) * 111320); }
+    return d; };
+  const messze = [];
+  for (const [kod, e] of Object.entries(hely.epuletek)) {
+    if (e.lat == null) continue;
+    const k = Object.keys(varUt).find(k => hely.terkep[k].hatar.some(g => bent(g, e.lon, e.lat))); if (!k) continue;
+    const m = hely.terkep[k], d = Math.min(...["autopalyak", "foutak", "mellekutak"].map(r => utTav(m[r], e.lon, e.lat)));
+    if (d > 250) messze.push(`${kod} ${Math.round(d)} m`);
+  }
+  t("minden ház 250 m-en belül áll egy kirajzolt úttól (az OA mellett a Bécsi út)", !messze.length, messze.join(", "));
+  t("a városok úthálózatának forrása (OSM, Overpass) ki van írva az adatban", /Overpass/.test(hely.forras || ""), hely.forras);
 
   /* ---- a térkép földrajza, a kirajzolt képen ---- */
   const p = await open(ctx, base, { settle: 600 });
