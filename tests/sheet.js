@@ -67,6 +67,28 @@ run("alsó panel görgethetősége", async ({ t, ctx, browser, base }) => {
     await fctx.close();
   }
 
+  /* A lap a képernyő teljes szélességén áll, bármi van benne. Az asztali
+     lebegő panel justify-self:start-ja rajta maradt, és egy rácstároló
+     abszolút pozicionált gyerekénél ez a left:0/right:0 mellett is a
+     tartalomhoz szűkíti: a választóban a nagymarosi lista lapja 242
+     képpontos volt a 390-ből, az ország képén 317, a kereső mellett 358. */
+  for (const [w, h] of [[390, 844], [360, 740], [844, 390]]) {
+    const sctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    const s = await open(sctx, base, { settle: 1200 });
+    await s.waitForFunction(() => typeof HELYEK !== "undefined" && HELYEK && EPULETEK, null, { timeout: 10000 });
+    const szel = () => s.evaluate(() => { const r = document.querySelector(".side").getBoundingClientRect();
+      return [Math.round(r.left), Math.round(r.right), innerWidth]; });
+    const meres = { kereso: await szel() };
+    await s.evaluate(() => epvNyit()); await s.waitForTimeout(1200); meres.orszag = await szel();
+    await s.evaluate(() => epvOda("tel", "Nagymaros")); await s.waitForTimeout(2000); meres.nagymaros = await szel();
+    await s.evaluate(() => epvLep({ kod: "NA" })); await s.waitForTimeout(600); meres.adatlap = await szel();
+    const rossz = Object.entries(meres).filter(([, [l, r, vw]]) => l > 0 || r < vw);
+    t(`${w}×${h}: az alsó lap a teljes szélességen áll (kereső, választó: ország, rövid lista, adatlap)`,
+      !rossz.length, JSON.stringify(meres));
+    t(`${w}×${h}: nincs JS hiba`, s.jsErrors.length === 0, s.jsErrors.join(" | "));
+    await sctx.close();
+  }
+
   /* A beállítások menüje zárva rejtett (nem csak átlátszó), az Esc bezárja,
      és a fókusz a nyitógombra tér vissza. */
   const mctx = await browser.newContext(require("./lib").PHONE);
