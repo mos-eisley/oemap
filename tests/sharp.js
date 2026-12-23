@@ -63,6 +63,8 @@ run("élesség nagyítva", async ({ t, ctx, browser, base }) => {
   });
   // a váltás végét a böngészőtől kérdezzük, utána a sűrűség 250 ms-mal később áll be
   const nyugszik = () => p.evaluate(async () => {
+    // a görgő simítva közelít a céljára: előbb annak a végét várjuk meg
+    do await new Promise(r => setTimeout(r, 120)); while (world.classList.contains("now"));
     await Promise.all(document.getAnimations()
       .filter(a => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
       .map(a => a.finished.catch(() => {})));

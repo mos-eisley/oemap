@@ -67,6 +67,7 @@ html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
   --ok-ink:#256b29; --route-ink:#a84207; --field-edge:#7d8ea2; --ok-soft:#d4e3da;
   --shadow-1:0 1px 2px rgba(13,21,31,.05),0 8px 22px rgba(13,21,31,.08);
   --shadow-2:0 2px 6px rgba(13,21,31,.08),0 22px 48px rgba(13,21,31,.14);
+  --eg:#d6e2f4; --eg-lent:#f1f5fb; --eg-szel:rgba(84,112,160,.16);
   --plan-bg:#f7f9fc; --slab:#fdfefe; --slab-edge:#c6d1dd;
   /* A fal a falitáblán fehér rés a kitöltések közt (nem sötét vonal); a
      lépcső fokai szürkék (--lepcso). */
@@ -75,7 +76,7 @@ html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
   --r:11px; --ease:cubic-bezier(.22,.68,.24,1);
   /* A lebegő panel szélessége, és ami mellette a térkép szabad bal széle
      (asztalon): a térkép vezérlői és az illesztés is innen számol. */
-  --pw:318px; --pl:calc(var(--pw) + 26px);
+  --pw:346px; --pl:calc(var(--pw) + 26px);
   /* A dvh (a mobil címsor nélküli magasság) iOS 15.4 és Chrome 108 előtt
      ismeretlen: ott a deklaráció kiesett, és az elrendezés összecsuklott. */
   --vh100:100vh;
@@ -89,6 +90,7 @@ html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
   --ok-ink:#7fd18a; --route-ink:#ff8c3f; --field-edge:#5b6f85; --ok-soft:#213430;
   --shadow-1:0 1px 2px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.5);
   --shadow-2:0 2px 8px rgba(0,0,0,.55),0 26px 56px rgba(0,0,0,.6);
+  --eg:#16243a; --eg-lent:#0a121c; --eg-szel:rgba(0,0,0,.42);
   --plan-bg:#0b131c; --slab:#16202b; --slab-edge:#2b3a4a;
   --wall:#0b131c; --hair:#2c3b4b; --lepcso:#6f8399;
   --ground:rgba(0,0,0,.5); --fsh:rgba(0,0,0,.55);
@@ -101,6 +103,7 @@ html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
   --ok-ink:#7fd18a; --route-ink:#ff8c3f; --field-edge:#5b6f85; --ok-soft:#213430;
   --shadow-1:0 1px 2px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.5);
   --shadow-2:0 2px 8px rgba(0,0,0,.55),0 26px 56px rgba(0,0,0,.6);
+  --eg:#16243a; --eg-lent:#0a121c; --eg-szel:rgba(0,0,0,.42);
   --plan-bg:#0b131c; --slab:#16202b; --slab-edge:#2b3a4a;
   --wall:#0b131c; --hair:#2c3b4b; --lepcso:#6f8399;
   --ground:rgba(0,0,0,.5); --fsh:rgba(0,0,0,.55);
@@ -112,6 +115,12 @@ body{margin:0;background:var(--bg);color:var(--ink);
   -webkit-font-smoothing:antialiased}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
+/* Minden gomb válaszol a lenyomásra, még mielőtt a művelet lefutna: enélkül
+   telefonon (ahol nincs :hover) semmi nem mondta, hogy a koppintás célba ért.
+   A `scale` külön tulajdonság, a térkép címkéinek transzformját nem bántja;
+   a teljes szélességű soroknál a háttér szól, ott a kicsinyítés rángatna. */
+button:active:not([aria-disabled="true"]){scale:.96}
+.qbtn:active,.epvsor:active,.epvrow:active,.epvcsop:active,.btn:active,.tmrow:active,.res-item:active{scale:1!important;background:var(--accent-soft)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 /* Csak képernyőolvasónak: a látható elrendezésből kikerül, de a fókusz és a
    felolvasás eléri. display:none vagy visibility:hidden nem jó — azokat a
@@ -218,6 +227,7 @@ button{cursor:pointer;background:none;border:0}
 .shr{flex:none;width:30px;height:30px;margin:-7px -4px -7px 0;border-radius:9px;display:grid;
   place-items:center;color:var(--muted);transition:background .16s,color .16s}
 .shr:hover{background:var(--sunk);color:var(--accent)}
+.shr{position:relative}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);z-index:60;
   background:var(--ink);color:var(--bg);font-size:13px;padding:10px 16px;border-radius:99px;
   box-shadow:var(--shadow-2);opacity:0;pointer-events:none;
@@ -246,7 +256,7 @@ button{cursor:pointer;background:none;border:0}
 .qrdlg .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;
   font-size:20px;line-height:1;color:var(--muted)}
 .qrdlg .x:hover{background:var(--sunk);color:var(--ink)}
-.viasw{display:flex;gap:7px}
+.viasw{display:flex;gap:7px;margin:12px 0 4px}
 .via{flex:1;display:flex;align-items:center;gap:10px;padding:10px 11px;text-align:left;
   border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);
   transition:border-color .16s,background .16s,color .16s}
@@ -340,6 +350,12 @@ button{cursor:pointer;background:none;border:0}
 .stage{position:absolute;inset:0;perspective:2100px;perspective-origin:50% 46%;
   touch-action:none;-webkit-user-select:none;user-select:none;
   -webkit-tap-highlight-color:transparent}
+/* Épület nézetben ég és levegő áll a szintek mögött (a térkép színei): a
+   fehér, halvány emeletek a fehér lapon eddig elolvadtak. Egy álló réteg, csak
+   az átlátszósága változik — nem kerül renderpassba. */
+.stage::before{content:"";position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s var(--ease);
+  background:radial-gradient(120% 80% at 50% 62%,transparent 30%,var(--eg-szel) 100%),linear-gradient(180deg,var(--eg) 0%,var(--eg-lent) 78%)}
+.app.deep .stage::before{opacity:1}
 .world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;
   transition:transform 1s var(--ease)}
 .world.now{transition:none;will-change:transform}
@@ -586,6 +602,7 @@ button{cursor:pointer;background:none;border:0}
 .iconbtn{display:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
   background:var(--sunk);color:var(--ink-2);place-items:center}
 .optbar{display:flex;gap:10px;align-items:center}
+.optrow{display:contents}
 /* Épületválasztó. A fejléc márkaneve maga a nyitógomb: a hallgató ott látja,
    melyik épületben van, és ott is vált. A választó NEM felugró ablak (élesben
    „borzalmasnak” találták a háttérre tett dobozt): ugyanaz az ablak, a térkép
@@ -615,6 +632,13 @@ button{cursor:pointer;background:none;border:0}
 .epvx:hover{background:var(--sunk)}
 .epvfelso{display:flex;flex-direction:column;gap:10px;padding:10px 10px 2px}
 .epvfelso:empty{display:none}
+/* üres (rejtett) üzenettel a doboz helye se maradjon a lista fölött */
+.epvfelso:has(>[hidden]:only-child){display:none}
+.epvlista>h3:first-of-type{margin-top:6px}
+/* A panel ugyanabba az irányba lép, amerre a kamera: beljebb menve jobbról,
+   kifelé balról úszik be. Csak átlátszóság és eltolás, és csak nézetváltáskor. */
+@keyframes epvBe{from{opacity:0;transform:translateX(var(--epvir,14px))}}
+.epvlista.uj{animation:epvBe .24s var(--ease)}
 .epvlista{flex:1;min-height:0;overflow:auto;padding:0 0 12px;overscroll-behavior:contain}
 .epvnote{margin:0;padding:10px 12px;border-radius:12px;background:var(--accent-soft);font-size:13px;line-height:1.45;color:var(--ink)}
 .epvnote[hidden]{display:none}
@@ -675,6 +699,14 @@ button{cursor:pointer;background:none;border:0}
       color-mix(in srgb,var(--accent) 4%,var(--surface)) 46%,
       var(--sunk) 100%)}
 .epvjel3d:active{cursor:grabbing}
+/* A GPU-s kép a jelenet alatt: az SVG ilyenkor csak a jeleket mutatja, a
+   házak és a modellek alakja láthatatlan, de a koppintás továbbra is az övék. */
+.epvgl{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+.terkepreteg.gl .epvgl{display:block}
+.terkepreteg.gl .epvjel3d{background:none}
+.terkepreteg.gl :is(.jHaz .fal path,.jHaz .tet,.jFogo){fill:none;stroke:none;pointer-events:all}
+.terkepreteg.gl .jHaz:hover .tet{stroke:var(--accent);stroke-width:2.5}
+.terkepreteg.gl .jArny{display:none}
 .epvjel3d>svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden}
 .jFold{fill:var(--surface);stroke:var(--line-2);stroke-width:1.5;
   stroke-linejoin:round;vector-effect:non-scaling-stroke}
@@ -793,7 +825,7 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
 .epvkartya .fej{display:flex;align-items:center;gap:12px}
 .epvlista .epvkartya h3{margin:0;font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700;font-size:20px;
   letter-spacing:0;text-transform:none;color:var(--ink)}
-.epvkartya .fej p{margin:2px 0 0;font-size:13px;color:var(--ink-2)}
+.epvkartya .fej p{margin:0;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--ink)}
 .epvkartya dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:6px;font-size:13.5px}
 .epvkartya dt{color:var(--muted)}
 .epvkartya dd{margin:0}
@@ -884,7 +916,7 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
 
   /* ---- térkép-vezérlők ---- */
   .hud{left:max(12px,env(safe-area-inset-left));top:12px;gap:8px}
-  .modesw{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:var(--railb,142px);z-index:4;
+  .modesw{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:var(--railb,158px);z-index:4;
     transition:bottom .42s var(--ease)}
   .fname{padding:8px 12px}
   .fname b{font-size:15px}
@@ -893,7 +925,7 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
   .tools{display:none}
   /* a térképen a nagyítógombok telefonon is kint vannak: a csippentés
      mellett kell egy egyujjas út is (WCAG 2.5.1) */
-  .app.terkeplat .tools{display:flex;right:max(10px,env(safe-area-inset-right));bottom:var(--railb,142px);
+  .app.terkeplat .tools{display:flex;right:max(10px,env(safe-area-inset-right));bottom:var(--railb,158px);
     transition:bottom .42s var(--ease)}
   .app.terkeplat .tools #zfit{display:none}
   .terkepinfo{right:auto;left:max(10px,env(safe-area-inset-left));top:10px;bottom:auto;max-width:calc(100% - 20px);
@@ -901,9 +933,9 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
   .legend-btn,.legend-pop{display:none}
   /* A sín alulról nő: fekvő telefonon (844×390, 667×375) a felső szintek a
      fejléc mögé kerültek, elérhetetlenül. A fejléc alá korlátozva görget. */
-  .rail{top:auto;transform:none;right:max(10px,env(safe-area-inset-right));bottom:var(--railb,142px);
+  .rail{top:auto;transform:none;right:max(10px,env(safe-area-inset-right));bottom:var(--railb,158px);
     transition:bottom .42s var(--ease);flex-direction:column;gap:2px;padding:5px;border-radius:15px;
-    max-height:calc(var(--vh100) - var(--railb,142px) - 66px - env(safe-area-inset-top));
+    max-height:calc(var(--vh100) - var(--railb,158px) - 66px - env(safe-area-inset-top));
     overflow-y:auto;overscroll-behavior:contain}
   .lv{width:42px;height:36px;font-size:15px;border-radius:10px}
   .lv:hover{transform:none}
@@ -926,6 +958,171 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
 }
 @media (max-width:900px){ .legfold{display:block} }
 
+/* ============================== FELÜLET ==============================
+   Az elv az épületé: a terem kártyája egy AJTÓTÁBLA (nagy szám, a falitábla
+   színével), a listák ugyanennek a kis mását viselik. Ez az egy hangsúlyos
+   elem van, minden más csendes: mondatos feliratok csupa nagybetű helyett,
+   egy adat egy helyen, és elöl az, ami épp a kérdés (kész útvonalnál az
+   útvonal, nem a terem adatlapja). A monospace csak a tervlapi kódé maradt,
+   ahol a 0 és az O megkülönböztetése számít. */
+.tabl{flex:none;display:grid;place-items:center;min-width:60px;height:40px;padding:0 7px;border-radius:7px;
+  background:var(--tb);color:var(--ti);font-family:"Metropolis","Open Sans",system-ui,sans-serif;
+  font-weight:700;font-size:15px;letter-spacing:-.01em;line-height:1;white-space:nowrap}
+.tabl.hosszu{font-size:11.5px;letter-spacing:-.03em;padding:0 5px}
+.cimke{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;
+  font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700;font-size:15px;line-height:1.25;color:var(--ink)}
+.cimke small{font-family:"Open Sans","Segoe UI",system-ui,sans-serif;font-weight:400;font-size:12.5px;color:var(--muted)}
+
+.rcard{border-radius:14px}
+.rcard .top{position:relative;padding:15px 16px 14px;border:0;background:var(--tb);color:var(--ti)}
+.rcard .name{margin:0;font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700;
+  font-size:34px;line-height:1.05;letter-spacing:-.02em;padding-right:36px;text-wrap:balance;overflow-wrap:anywhere}
+.rcard .name.hosszu{font-size:23px;letter-spacing:-.01em;line-height:1.15}
+.rcard .mi{margin-top:5px;font-size:14px;line-height:1.35}
+.rcard .top .shr{position:absolute;right:8px;top:8px;margin:0;width:36px;height:36px;color:inherit}
+.rcard .top .shr:hover{background:rgba(127,150,190,.28);color:inherit}
+.rcard .adat{margin:0;padding:2px 16px 15px;font-size:12.5px;color:var(--muted)}
+.rtm{border-top:0;padding:2px 16px 0}
+.allap{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13.5px;color:var(--ink)}
+.rtm .tmd{background:none;padding:0;margin-top:10px}
+.rtm .neptun{margin:11px 0 0;font-size:12.5px;color:var(--muted)}
+.btn-row{gap:8px;padding:14px 16px;background:none;border-top:0}
+.pairbar .btn-row{border:0;padding:0;overflow:visible}
+.btn{border-radius:10px;border:1px solid var(--line-2);font-weight:600;padding:11px 10px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{border-color:var(--accent)}
+.btn.primary:active{background:var(--accent);filter:brightness(.88)}
+
+/* Az útvonal: a kérdés az, mennyi idő — az a cím, a többi mellette. */
+.osszeg{display:flex;align-items:baseline;gap:10px;margin:14px 0 2px}
+.osszeg b{font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700;font-size:28px;letter-spacing:-.02em;line-height:1.1}
+.osszeg span{font-size:14px;color:var(--ink-2)}
+.ends{gap:0;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.ends:before{left:20px;top:28px;bottom:28px}
+.ends .ep{background:none;border:0;border-radius:12px;padding:10px 14px;gap:14px}
+.ends .ep:hover{background:var(--accent-soft)}
+.ends .epw+.epw:before{content:"";position:absolute;left:40px;right:12px;top:0;height:1px;background:var(--line)}
+.ep .txt small{font-size:11.5px;letter-spacing:0;text-transform:none}
+.ep .txt span{font-weight:600}
+.steps:before{left:15px;background:var(--line-2)}
+.step{gap:13px;border-radius:10px}
+.step .ico{width:32px;height:32px;border-color:var(--line)}
+.step .ico svg{width:17px;height:17px;display:block}
+.step.v .ico{background:var(--route);border-color:var(--route);color:#fff}
+.step.veg .ico{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.step .b{padding-top:5px}
+.step.v .t,.step.veg .t{font-weight:600}
+.step.v .d{display:block}
+.via .vico svg{width:17px;height:17px;display:block}
+
+/* Listák */
+.res-item{gap:13px;padding:10px 14px;border-bottom:0}
+.res-item+.res-item{border-top:1px solid var(--sunk)}
+.res-name{display:block;font-size:14.5px;font-weight:600;color:var(--ink)}
+.res-code{display:block;font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--muted);margin-top:1px}
+.tmlist{border-radius:12px;background:var(--sunk)}
+.tmrow{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"p i c b" "p s s b";
+  gap:1px 8px;padding:10px 12px;background:var(--surface)}
+.tmrow:hover{background:var(--panel)}
+.tmrow .tmn{display:contents}
+.tmrow .tabl{grid-area:p;margin-right:5px}
+.tmrow .tmn i{grid-area:i;font-size:13px;color:var(--ink)}
+.tmrow .tmc{grid-area:c;font-size:13px}
+.tmrow .tms{margin:0;font-size:12.5px;color:var(--muted)}
+.tmrow .tms b{font-weight:600;color:var(--ink-2)}
+.tmrow.wc{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"p n c" "p s c"}
+.tmrow.wc .tmn b{grid-area:n;font-size:14.5px}
+.tmrow.wc .tmc{font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700;font-size:15px;color:var(--ink)}
+.tmrow.wc .tabl svg{width:22px;height:22px}
+.tmb{font-size:12px;letter-spacing:0;text-transform:none;padding:4px 10px}
+.tmd{padding:4px 12px 12px;background:var(--surface)}
+.tmrow.open{background:var(--surface)}
+.tmdh{font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--ink-2);margin-bottom:4px}
+.tmr{font-size:13px}
+.tmr .ora{flex:none;width:86px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tmlist .tmgo{border:0;border-radius:0;background:var(--surface);padding:4px 12px 14px}
+.fejsor{display:flex;align-items:center;gap:4px;padding:2px 8px 0}
+.fejsor h2{margin:0;font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700;font-size:17px}
+.listback{margin:0;padding:0;width:44px;min-height:44px;justify-content:center;color:var(--ink-2);border-radius:12px;flex:none}
+.hirsav{margin:0 0 12px;padding:10px 13px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13px}
+.note{border-top:0;padding-top:0;font-size:12.5px}
+.empty{text-align:left;font-size:13px}
+/* a lábjegyzet csak a nyugvó panelen: eredmény, terem vagy útvonal mellett
+   állandóan a lista alját takarta */
+.side:has(.rcard,.steps,.tmlist,.res-item,.ends) .foot{display:none}
+
+.field{background:var(--surface)}
+.qbtn svg{flex:none;color:var(--accent)}
+.qbtn .rovid{display:none}
+.qbtn small{color:var(--muted)}
+
+/* Szerkezeti feliratok nagybetű és ritkítás nélkül */
+.epvlista h3{font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-size:14.5px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--ink)}
+.epvlista h4{font-weight:400;font-size:12.5px;color:var(--muted)}
+.epvrow i.kar{color:var(--ink-2)}
+.epvrow i .most{color:var(--accent);font-weight:600}
+.epvsorx:has(.epvrow[aria-current="true"]){background:var(--accent-soft)}
+.epvrow[aria-current="true"]{background:none}
+.grid.tabla b{font-weight:600;font-size:12.5px;letter-spacing:0;text-transform:none}
+.grid.tabla small{font-size:11.5px;letter-spacing:0;text-transform:none}
+.grid.tabla i{width:16px;height:16px;border-radius:4px;margin-top:1px}
+.qrdlg h2{font-family:"Metropolis","Open Sans",system-ui,sans-serif;font-weight:700}
+
+/* Fejléc: az intézmény elöl, a beállítások saját címkével */
+.oe{font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;padding-right:12px;margin-right:3px;border-right:1px solid var(--line-2)}
+.seg.icons button{display:grid;place-items:center}
+.seg.icons svg{width:16px;height:16px;display:block}
+.optl{display:none}
+.lv{transition:background .18s,color .18s}
+.lv:hover{transform:none}
+
+@media (max-width:900px){
+  .brand{flex-wrap:wrap;align-items:center;gap:0 9px}
+  .brand>span.oe{display:block;flex-basis:100%;border:0;padding:0;margin:0;font-size:11px;font-weight:400;line-height:1.45;color:var(--muted)}
+  .brand b{line-height:1.15}
+  .iconbtn{background:none;border-color:transparent}
+  .optbar{padding:14px;gap:12px;width:min(300px,calc(100vw - 20px));border-radius:16px;align-items:stretch}
+  .optl{display:block;font-size:13px;color:var(--ink-2)}
+  .optrow{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .optbar .seg button{min-width:48px;min-height:40px}
+
+  .scroll{display:flex;flex-direction:column}
+  .scroll>*{flex:none}
+  /* A gyorsgombok a kereső alatt egy sorban: behúzott lapnál is kéznél vannak.
+     Korábban ott egy biztatás állt, a gombok a képernyő alatt. */
+  .qgrid{order:-1;display:flex;gap:7px;padding:0 14px 12px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;
+    overscroll-behavior-x:contain}
+  .qgrid::-webkit-scrollbar{display:none}
+  .qbtn{flex:none;width:auto;min-height:42px;padding:0 13px 0 10px;gap:7px;border:1px solid var(--line-2);
+    border-radius:99px;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .qbtn .hosszu,.qbtn small,.sugas{display:none}
+  .qbtn .rovid{display:inline}
+  .legfold{padding:4px 15px 18px}
+  .legfold summary{font-size:14px;font-weight:600;color:var(--ink-2)}
+  .foot{font-size:12px}
+  .res-item{padding:11px 15px;min-height:62px}
+  .res-name{font-size:15.5px}
+  .res-code{font-size:13px}
+  .rcard .name{font-size:40px}
+  .rcard .name.hosszu{font-size:26px}
+  .rcard .mi{font-size:15px}
+  .allap{font-size:14.5px}
+  .btn{padding:14px 10px;font-size:15px}
+  .step .ico{width:34px;height:34px}
+  .steps:before{left:16px}
+  .osszeg b{font-size:32px}
+  .osszeg span{font-size:15px}
+}
+/* Az ujjnak nagyobb cél kell, mint a szemnek: a látható méret marad, a
+   megfogható terület nő (44 képpont körül, átfedés nélkül). */
+@media (pointer:coarse){
+  .shr::after{content:"";position:absolute;inset:-5px}
+  .tools button{width:44px;height:44px;border-radius:12px;font-size:19px}
+  .iconbtn{width:44px;height:44px}
+  .jTel::after{content:"";position:absolute;inset:-9px -4px}
+}
+/* fekvő telefon asztali elrendezésben: a nagyobb +/− gombok fölött érjen véget a szintsín */
+@media (min-width:901px) and (max-height:620px) and (pointer:coarse){ .rail{max-height:calc(100% - 194px)} }
 </style>
 </head>
 <body>
@@ -934,6 +1131,7 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
 <div class="app m2" id="app">
   <header class="head">
     <div class="brand">
+      <span class="oe" id="oeNev">Óbudai Egyetem</span>
       <button class="epvbtn" id="epvBtn" aria-expanded="false" aria-controls="epvlist" hidden>
         <b class="cond" id="epvNev">OA Épület</b>
         <svg class="chev" width="11" height="11" viewBox="0 0 12 12" fill="none"
@@ -953,17 +1151,20 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
         <circle cx="9" cy="4" r="1.3"/><circle cx="9" cy="9" r="1.3"/><circle cx="9" cy="14" r="1.3"/></svg>
     </button>
     <div class="optbar" id="optbar">
+      <div class="optrow"><span class="optl" id="oLang" aria-hidden="true"></span>
       <div class="seg" role="group" aria-label="Nyelv" id="langSeg">
         <button id="langHu" aria-pressed="true">HU</button><button id="langEn" aria-pressed="false">EN</button>
-      </div>
+      </div></div>
+      <div class="optrow"><span class="optl" id="oRooms" aria-hidden="true"></span>
       <div class="seg" role="group" aria-label="Helyiségek" id="staffSeg">
         <button id="stOff" aria-pressed="true">Hallgatói</button><button id="stOn" aria-pressed="false">Minden</button>
-      </div>
+      </div></div>
+      <div class="optrow"><span class="optl" id="oTheme" aria-hidden="true"></span>
       <div class="seg icons" role="group" aria-label="Téma" id="themeSeg">
-        <button id="thLight" aria-pressed="false" title="Világos" aria-label="Világos"><span aria-hidden="true">☀</span></button>
-        <button id="thAuto" aria-pressed="true" title="Rendszer szerint" aria-label="Rendszer szerint"><span aria-hidden="true">◐</span></button>
-        <button id="thDark" aria-pressed="false" title="Sötét" aria-label="Sötét"><span aria-hidden="true">☾</span></button>
-      </div>
+        <button id="thLight" aria-pressed="false" title="Világos" aria-label="Világos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg></button>
+        <button id="thAuto" aria-pressed="true" title="Rendszer szerint" aria-label="Rendszer szerint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+        <button id="thDark" aria-pressed="false" title="Sötét" aria-label="Sötét"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.4 8.4 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg></button>
+      </div></div>
     </div>
   </header>
 
@@ -1002,6 +1203,7 @@ path.jHaz.folt.van{fill:var(--accent);fill-opacity:1}
     <!-- Az épületválasztó térképe: Magyarországtól a házakig, ugyanott, ahol az
          alaprajz áll. A tartalmát a jelFrissit() rajzolja. -->
     <div class="terkepreteg" id="terkep">
+      <canvas class="epvgl" id="epvGl" aria-hidden="true"></canvas>
       <div class="epvjel3d" id="epvScene" role="application" tabindex="-1"></div>
       <div class="terkepinfo" id="terkepInfo"></div>
     </div>
@@ -1069,14 +1271,14 @@ const D_OA = D;
 const I18N={hu:{
   sub:"Neumann János Informatikai Kar · Bécsi út 96/b",
   ph:"Terem, kód vagy funkció…", plan:"Alaprajz", bld:"Épület", legend:"Jelmagyarázat",
-  cimLap:"%s épület · Teremkereső", lSettings:"Beállítások", lLang:"Nyelv", lTheme:"Téma",
+  cimLap:"%s épület · Teremkereső", lSettings:"Beállítások", lLang:"Nyelv", lTheme:"Megjelenés", lRooms:"Helyiségek", oe:"Óbudai Egyetem",
   thLight:"Világos", thAuto:"Rendszer szerint", thDark:"Sötét", lGrab:"Panel: fel vagy le", lSearch:"Keresés", lView:"Nézet",
   start:"Innen", dest:"Ide", clearFrom:"Indulás törlése", clearTo:"Cél törlése", setFrom:"Innen indulok", setTo:"Ide megyek",
   hint:"Keress rá egy teremre, vagy kattints egyre az alaprajzon.",
   hint2:"Válaszd ki a célt is — az útvonal automatikusan kirajzolódik.",
   none:"Ide innen nem tudunk útvonalat rajzolni: ez a rész a térképen még nincs bekötve. A portán segítenek.",
   nores:"Nincs találat. Próbáld így: F05, 1.13, mosdó, büfé, labor.", listBack:"Vissza", nRes:"%s találat", nRes0:"Nincs találat",
-  dist:"távolság", time:"séta", vert:"emelet", m:"m", min:"perc", fo:"fő",
+  dist:"távolság", time:"séta", vert:"emelet", vert1:"emelet", m:"m", min:"perc", fo:"fő",
   route:"Útvonal", room:"Helyiség", lvl:"Szint",
   go:"Indulj innen:", arrive:"Cél:", inThru:"Bejárat ezen át:", outThru:"Kijárat ezen át:", walk:"Haladj tovább", after:"~%s m után", left:"Fordulj balra", right:"Fordulj jobbra",
   stairs:"Lépcsőn", up:"fel", down:"le", via:"Lépcsőház", nLv:"%s szint", nRooms:"helyiség",
@@ -1122,13 +1324,14 @@ const I18N={hu:{
   shareRoute:"Útvonal · %s → %s", shareRoom:"%s · %s épület", shareManual:"Másold ki a linket:",
   stStudent:"Hallgatói", stAll:"Minden", stTitle:"Mely helyiségek látszanak",
   stHint:"Az irodák, raktárak és üzemeltetési terek halványan jelennek meg.",
-  qwc:"Legközelebbi mosdó", qbufe:"Büfé", qentry:"Porta", tmWalk:"%s perc",
+  qwc:"Legközelebbi mosdó", qwcR:"Mosdó", qroomsR:"Szabad termek", qbufe:"Büfé", qentry:"Porta", planKod:"Tervlapi kód:", inNeptun:"A Neptunban: %s", tmWalk:"%s perc",
   totemSoon:"20 másodperc múlva alaphelyzetbe áll — érintsd meg a képernyőt, ha még használod.",
   totemOn:"Totem mód: egy perc tétlenség után alaphelyzetbe áll.",
   wcWomen:"Női mosdó", wcMen:"Férfi mosdó", wcAcc:"Akadálymentes mosdó", wcAny:"Mosdó (nemre nem jelölt)",
   qrooms:"Foglalható termek", qroomsSub:"most szabad vagy foglalt",
   tmTitle:"Foglalható termek", tmFree:"Szabad", tmBusy:"Foglalt",
   tmUntil:"%s-ig", tmNoData:"Erre a napra nincs adat",
+  tmSzunet:"Ma nincs oktatás, ezért foglaltság sincs. A %s. félév órái: %s – %s",
   tmLoadFail:"Az órarendet most nem sikerült betölteni. Ellenőrizd a kapcsolatot, és nyisd meg újra a listát.",
   tmToday:"Ma", tmNothing:"Ma nincs óra", tmNoMore:"Ma már nincs óra",
   tmHoliday:"Ünnepnap, nincs óra", tmMaybe:"Szabad?", tmMaybeSub:"Csak a %s órái ismertek",
@@ -1154,14 +1357,14 @@ const I18N={hu:{
 },en:{
   sub:"Faculty of Informatics · Bécsi út 96/b, Budapest",
   ph:"Room, code or function…", plan:"Floor plan", bld:"Building", legend:"Legend",
-  cimLap:"%s building · Room finder", lSettings:"Settings", lLang:"Language", lTheme:"Theme",
+  cimLap:"%s building · Room finder", lSettings:"Settings", lLang:"Language", lTheme:"Appearance", lRooms:"Rooms", oe:"Óbuda University",
   thLight:"Light", thAuto:"System", thDark:"Dark", lGrab:"Panel: up or down", lSearch:"Search", lView:"View",
   start:"From", dest:"To", clearFrom:"Clear start", clearTo:"Clear destination", setFrom:"Start here", setTo:"Go here",
   hint:"Search for a room, or tap one on the plan.",
   hint2:"Pick a destination too — the route draws itself.",
   none:"We can't draw a route here from this start: this part isn't linked on the map yet. Ask at the reception.",
   nores:"No results. Try: F05, 1.13, toilet, cafe, lab.", listBack:"Back", nRes:"%s results", nRes0:"No results",
-  dist:"distance", time:"walk", vert:"floors", m:"m", min:"min", fo:"seats",
+  dist:"distance", time:"walk", vert:"floors", vert1:"floor", m:"m", min:"min", fo:"seats",
   route:"Route", room:"Room", lvl:"Level",
   go:"Start at:", arrive:"Destination:", inThru:"Enter through:", outThru:"Leave through:", walk:"Continue", after:"after ~%s m", left:"Turn left", right:"Turn right",
   stairs:"Take the stairs", up:"up", down:"down", via:"Stairwell", nLv:"%s floors", nRooms:"rooms",
@@ -1207,13 +1410,14 @@ const I18N={hu:{
   shareRoute:"Route · %s → %s", shareRoom:"%s · %s building", shareManual:"Copy the link:",
   stStudent:"Student", stAll:"All", stTitle:"Which rooms are shown",
   stHint:"Offices, stores and plant rooms are shown dimmed.",
-  qwc:"Nearest toilet", qbufe:"Café", qentry:"Front desk", tmWalk:"%s min",
+  qwc:"Nearest toilet", qwcR:"Toilets", qroomsR:"Free rooms", qbufe:"Café", qentry:"Front desk", planKod:"Plan code:", inNeptun:"In Neptun: %s", tmWalk:"%s min",
   totemSoon:"Resetting in 20 seconds — touch the screen if you are still using it.",
   totemOn:"Totem mode: resets after a minute without use.",
   wcWomen:"Women's toilet", wcMen:"Men's toilet", wcAcc:"Accessible toilet", wcAny:"Toilet (not marked by gender)",
   qrooms:"Bookable rooms", qroomsSub:"free or busy right now",
   tmTitle:"Bookable rooms", tmFree:"Free", tmBusy:"Busy",
   tmUntil:"until %s", tmNoData:"No data for this day",
+  tmSzunet:"No teaching today, so there is no timetable. Term %s runs %s – %s.",
   tmLoadFail:"Couldn't load the timetable right now. Check your connection and open the list again.",
   tmToday:"Today", tmNothing:"No classes today", tmNoMore:"No more classes today",
   tmHoliday:"Public holiday, no classes", tmMaybe:"Free?", tmMaybeSub:"Only %s classes are known",
@@ -1876,10 +2080,18 @@ function analyse(rt){
   const vert=Math.round(em);
   return {segs,dist:Math.round(d),vert,sec:d/1.3+vsec,min:Math.max(1,Math.ceil((d/1.3+vsec)/60))};
 }
+/* A lépések jele: a kulcs az irány jele (a tesztek is ezt olvassák), a rajz SVG
+   — a betűkészletből vett nyilak minden készüléken másképp néztek ki. */
+const LEPES_IKON=(()=>{ const v=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,
+  u=i=>`<svg viewBox="0 0 24 24"><use href="#i-${i}"/></svg>`;
+  return {"◉":v('<circle cx="12" cy="12" r="4.5" fill="currentColor"/>'), "↪":v('<path d="M5 5v14M10 12h9M15.5 8.5 19 12l-3.5 3.5"/>'),
+    "↷":v('<path d="M7 20v-7a4 4 0 0 1 4-4h8M15.5 5.5 19 9l-3.5 3.5"/>'), "↶":v('<path d="M17 20v-7a4 4 0 0 0-4-4H5M8.5 5.5 5 9l3.5 3.5"/>'),
+    "↑":v('<path d="M12 20V5M6.5 10.5 12 5l5.5 5.5"/>'), "⇅":u("lift"), "⌁":u("stair"),
+    "◆":v('<path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.2"/>')}; })();
 function steps(rt,mm){
   const t=T(),o=[], segs=mm.segs;
   // a helyiség az ajtaján álló számmal (2.20), ha van, különben a tervlapi kóddal
-  const nev=r=>`${neptunOf(r.code)||r.code} · ${r.name||r.cat}`;
+  const nev=r=>`${neptunOf(r.code)||r.code} · ${nevOf(r)}`;
   const hossz=s=>s.pts.reduce((d,p,i)=>i?d+Math.hypot(p[0]-s.pts[i-1][0],p[1]-s.pts[i-1][1]):0,0);
   const atjaro=(i,j)=>segs[j].vias[0]||segs[i].vias[segs[i].vias.length-1];
   // a lépcsőház kódja azon a szinten, ahol belép (a kapcsolat az alsó szint kódját viszi)
@@ -1961,6 +2173,24 @@ function osztaly(r){
   return HALLGATOI_KAT.has(r.cat)?"hallgatoi":"nemnyilv";
 }
 const rc=r=>TABLA[osztaly(r)][isDark()?1:0];
+/* A tábla betűszíne: fehér vagy sötét, amelyik jobban elválik (WCAG-arány). */
+const tablaTinta=hex=>{ const f=i=>{ const v=parseInt(hex.slice(i,i+2),16)/255; return v<=.03928?v/12.92:((v+.055)/1.055)**2.4; };
+  const L=.2126*f(1)+.7152*f(3)+.0722*f(5); return 1.05/(L+.05)>=(L+.05)/.057?"#fff":"#0d151f"; };
+const tablaStil=r=>{ const c=rc(r); return `--tb:${c};--ti:${tablaTinta(c)}`; };
+// a terem kis táblája a listákban: ugyanaz a szám, ami az ajtón és a térképen áll
+const tablacska=(r,nev)=>{ const n=nev||roomLabel(r); return `<span class="tabl${n.length>6?" hosszu":""}" style="${tablaStil(r)}">${esc(n)}</span>`; };
+/* A tervlap csupa nagybetűs, rövidített nevei emberi alakban: „AK. MENT. WC” →
+   „Akadálymentes WC”, „FFI ÖLTÖZŐ+ZUH.” → „Férfi öltöző, zuhanyzó”. Csak a
+   panelen; a keresés és a mosdó-felismerés az eredeti névből dolgozik. */
+const PEEK=144;   // a behúzott lap magassága: fogantyú, kereső és a gyorsgombok sora
+const NEV_BETUSZO=new Set(["WC","PC","HÖK","TDK","TMK","EMC","IT","CAD","ELMŰ","KRA"]);
+const NEV_TELJES=[[/\b(?:AK\.? ?MENT\.?|M\.K\.|M\.S\.) ?/g,"AKADÁLYMENTES "],[/\bFFI\b/g,"FÉRFI"],[/N[ŐÖ]I(?= )/g,"NŐI"],
+  [/\bTAK\.? ?SZER\.?/g,"TAKARÍTÓSZER"],[/HULL\. TÁR\./g,"HULLADÉK TÁROLÓJA"],[/\bZUH\./g,"ZUHANYZÓ"],[/KÖZL\./g,"KÖZLEKEDŐ"],[/\+/g,", "]];
+const szepNev=n=>{ let x=(n||"").trim(); for(const [a,b] of NEV_TELJES) x=x.replace(a,b);
+  x=x.replace(/[^\s\-,]+/g,w=>NEV_BETUSZO.has(w)||/^[IVX]+\.$/.test(w)?w:w.toLowerCase()).replace(/\s+/g," ").trim();
+  return x.charAt(0).toUpperCase()+x.slice(1); };
+const nevOf=r=>szepNev(r.name||r.cat);
+const teruletOf=r=>r.area?Number(r.area).toLocaleString(S.lang==="hu"?"hu-HU":"en-US",{maximumFractionDigits:1})+" m²":"";
 const DARK=[11,19,28];
 const _c={};
 const MQ_SOTET=matchMedia("(prefers-color-scheme: dark)");
@@ -2325,7 +2555,9 @@ function syncFloors(){
   const g=world.querySelector(".ground");
   if(g) g.style.transform=`translateZ(${-ai*GAP*r-26}px)`;
 }
+let planAll=()=>{};               // a tovasikló alaprajz leállítása (a gesztusok kötik be)
 function updateView(){
+  planAll();
   world.style.transform=worldTransform();
   for(const lv of LV){
     const F=FLOOR[lv];
@@ -2688,7 +2920,7 @@ function projBBox(){
 }
 function insetFor(n){
   if(!MOB()) return 0;
-  return n==="peek" ? 128 : Math.round(innerHeight*.46)+10;
+  return n==="peek" ? PEEK : Math.round(innerHeight*.46)+10;
 }
 /* A térkép szabadon látható része, a doboz széleitől mért takarással:
    asztalon a lebegő panel a bal szélét takarja, telefonon az alsó lap az
@@ -2846,10 +3078,54 @@ function dive(lv){
      nem látszott, ott a koppintás a koppintott elemet kapja. */
   const CLICK_SLOP=6;
   let taken=false;
+  /* Lendület és simított görgő. Az elengedett húzás továbbsiklik és lecseng
+     (Alaprajzon a kép, Épület nézetben a körbejárás), a görgő pedig egy
+     CÉL-nagyítást ad, amire a kép képkockánként közelít. Korábban minden
+     görgőesemény fixen 12%-ot ugrott, a mozdulat méretétől függetlenül: egy
+     tapipad másodpercenként 60 apró eseményt küld, és a kép egy rövid
+     simításra tízszeresére ugrott. Bármi, ami a nézetet máshová viszi
+     (updateView), és a képre tett ujj is leállítja. */
+  const nyom=[]; let len=null, gor=null, lraf=0, megallt=false;
+  const lassu=matchMedia("(prefers-reduced-motion:reduce)");
+  const allj=()=>{ const volt=len||gor; len=gor=null; if(lraf){ cancelAnimationFrame(lraf); lraf=0; } return !!volt; };
+  planAll=()=>{ if(allj()) nowOff(); };
+  const siklik=most=>{
+    lraf=0;
+    if(gor){ const dt=Math.min(64,Math.max(0,most-gor.t)); gor.t=most;
+      const k0=S.view.k, a=1-Math.exp(-dt/70), v=Math.abs(Math.log(gor.cel/k0))<.002?gor.cel/k0:Math.pow(gor.cel/k0,a);
+      const {cx,cy}=gor; if(v===gor.cel/k0) gor=null;
+      zoom(v,cx,cy); if(epvNyitva()){ allj(); nowOff(); return; } }
+    if(len){ const dt=Math.min(40,Math.max(0,most-len.t)), f=Math.exp(-dt/(len.pan?240:320)); len.t=most;
+      if(len.pan){
+        const P=projBBox(), k=S.view.k, r=getRect(), mx=r.width/2-70+P.w*k/2, my=r.height/2-110+P.h*k/2;   // az épület nem csúszhat ki a képből
+        const x=S.view.x+len.vx*dt, y=S.view.y+len.vy*dt, X=x+P.cx*k, Y=y+P.cy*k;
+        if(Math.abs(X)>Math.max(mx,Math.abs(S.view.x+P.cx*k))||Math.abs(Y)>Math.max(my,Math.abs(S.view.y+P.cy*k))) len.vx=len.vy=0;
+        else { S.view.x=x; S.view.y=y; }
+        schedule(); }
+      else { S.rot.z-=len.vx*dt*.30; S.rot.x=Math.max(TILT_MIN,Math.min(TILT_MAX,S.rot.x-len.vy*dt*.22)); scheduleRot(); }
+      len.vx*=f; len.vy*=f; if(Math.hypot(len.vx,len.vy)<.02) len=null; }
+    /* Ugyanebben a képkockában festünk, nem a következőben: így az utolsó
+       állás biztosan a .now alatt kerül ki. Különben (lassú gépen) a .now
+       levétele ráengedte volna az 1 s-os átmenetet az utolsó lépésre. */
+    if(raf){ cancelAnimationFrame(raf); paint(); }
+    if(gor||len) lraf=requestAnimationFrame(siklik); else setTimeout(()=>{ if(!gor&&!len&&!pts.size) nowOff(); },60);
+  };
+  const siklas=()=>{ nowOn(); if(!lraf) lraf=requestAnimationFrame(siklik); };
+  /* Az utolsó ~90 ms húzásából; ha az ujj a végén megállt, nincs. Az esemény
+     saját idejével mérve: akadó képnél a feldolgozás késik, és a lendület
+     elveszett volna. */
+  const lendulet=(pan,most)=>{
+    const v=nyom[nyom.length-1], e=nyom.find(q=>most-q[0]<90); nyom.length=0;
+    if(lassu.matches||!v||!e||v===e||most-v[0]>50||v[0]-e[0]<12) return false;
+    const vx=(v[1]-e[1])/(v[0]-e[0]), vy=(v[2]-e[2])/(v[0]-e[0]), s=Math.hypot(vx,vy); if(s<.12) return false;
+    const m=Math.min(1,3.5/s); len={pan,vx:vx*m,vy:vy*m,t:performance.now()}; siklas(); return true;
+  };
   const take=()=>{ if(taken) return; taken=true;
     for(const id of pts.keys()) try{ stage.setPointerCapture(id); }catch(_){}
     nowOn(); };
   stage.addEventListener("pointerdown",e=>{
+    // a tovasikló képre tett ujj megállítja, és nem választ (a koppintás a mozgásnak szólt)
+    if(!pts.size) megallt=!!len; if(allj()) nowOff(); nyom.length=0;
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     dropRect();
     if(pts.size===1) taken=false; else take();
@@ -2961,6 +3237,7 @@ function dive(lv){
     const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
     moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));
     if(!taken){ if(moved<=CLICK_SLOP) return; take(); }
+    nyom.push([e.timeStamp,e.clientX,e.clientY]); if(nyom.length>12) nyom.shift();
     if(drag.pan){
       S.view.x=drag.vx+dx; S.view.y=drag.vy+dy;
       S.dirty=true; schedule();
@@ -2986,7 +3263,8 @@ function dive(lv){
     // visszakapcsoló 1s-os transition ráugrana a függőben lévő képkockára.
     if(raf){cancelAnimationFrame(raf); paint();}
     if(pts.size===0){
-      window.__moved=moved>CLICK_SLOP;drag=null;taken=false;
+      window.__moved=moved>CLICK_SLOP||megallt; const huzott=taken&&drag&&!tilted&&e.type==="pointerup", pan=drag&&drag.pan;
+      drag=null;taken=false;
       /* A döntés oda-vissza jár. Az Épület nézet 15° (TILT_MIN) alatt nem
          nyugszik meg: elengedve oda úszik, amelyiknek a kép épp mutatja
          magát. Ha nincs 3D-s megjelenésben (.deep — a határa kétirányú, lásd
@@ -3008,6 +3286,7 @@ function dive(lv){
       if(cel!==null && pv) pv.s=screenOf(pv.K,pv.p,S.rot.x);
       tilted=false; pivot=null;
       if(cel===null&&kifele(S.view.k)){ nowOff(); return; }
+      if(cel===null&&huzott&&lendulet(pan,e.timeStamp)) return;
       setTimeout(()=>{ nowOff();
         if(cel===null) return;
         keepPivot(pv,cel);
@@ -3023,11 +3302,15 @@ function dive(lv){
     }
   };
   stage.addEventListener("pointerup",end); stage.addEventListener("pointercancel",end);
-  stage.addEventListener("wheel",e=>{e.preventDefault();nowOn();
-    zoom(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY);setTimeout(nowOff,60);},{passive:false});
+  stage.addEventListener("wheel",e=>{ e.preventDefault(); if(!e.deltaY) return;
+    // egy egérgörgő-kattanás (100) 12%, a tapipad csippentése (ctrlKey) tizedakkora lépésekkel jön
+    const f=Math.max(.6,Math.min(1.7,Math.exp(-e.deltaY*(e.ctrlKey?.01:.001133)))), alap=gor?gor.cel:S.view.k;
+    len=null; gor={cel:Math.max(kMin(),Math.min(10,alap*f)),cx:e.clientX,cy:e.clientY,t:gor?gor.t:performance.now()};
+    if(lassu.matches){ const g=gor; gor=null; nowOn(); zoom(g.cel/S.view.k,g.cx,g.cy); setTimeout(nowOff,60); return; }
+    siklas(); },{passive:false});
   /* A gombok a térképen is ugyanazok: ott a térkép kameráját léptetik. */
-  $("zin").onclick=()=>epvNyitva()?epvZoom(true):zoom(1.22);
-  $("zout").onclick=()=>epvNyitva()?epvZoom(false):zoom(1/1.22);
+  $("zin").onclick=()=>{ planAll(); epvNyitva()?epvZoom(true):zoom(1.22); };
+  $("zout").onclick=()=>{ planAll(); epvNyitva()?epvZoom(false):zoom(1/1.22); };
   $("zfit").onclick=()=>{ if(epvNyitva()){ epvOda(EPV.kod?"ep":EPV.csop?"csop":EPV.tel?"tel":"orszag",EPV.kod||EPV.csop||EPV.tel); return; }
     S.rot={...ROT0}; orientTags(); fit(); };
   /* Az alsó korlát a térkép átadása alatt van: kifelé nagyítva az alaprajz
@@ -3139,18 +3422,21 @@ function tmRow(r,now,t,tag,attr){
                             :`<span class="tmb free">${t.tmFree}</span>`;
     sub=st.state==="maybe"?`${t.tmMaybeSub.replace("%s",esc(TM.kar.join(", ")||"NIK"))} · ${nx}`:nx;
   }
+  /* A teremkártyán a szám már az ajtótáblán áll: ott csak az állapot, a
+     férőhely és a Neptun-név kell. */
+  if(attr.kartya) return `<div class="allap">${badge}<span>${sub}</span></div>`;
+  const kod=codeOfNev(r.nev), h=ROOM[kod]||{cat:"ELŐADÓ - SZEMINÁRIUM",name:"",code:""};
   return `<${tag} class="${attr.cls}"${attr.data||""}>
-      <span class="tmn"><b>${esc(r.nev)}</b><i>${esc(r.neptun)}</i></span>
-      <span class="tms">${sub}${attr.ido?` · <b>${attr.ido}</b>`:""}</span>
-      <span class="tmc mono">${r.fero?r.fero+" "+t.fo:""}</span>${badge}</${tag}>`;
+      <span class="tmn">${tablacska(h,r.nev)}<i>${esc(r.neptun)}</i></span>
+      <span class="tmc">${r.fero?r.fero+" "+t.fo:""}</span>
+      <span class="tms">${attr.rejt?`<span class="sr-only">${sub}</span>`:sub}${attr.ido?`${attr.rejt?"":" · "}<b>${attr.ido}</b>`:""}</span>${attr.rejt?`<span class="sr-only"><span class="tmb none">–</span></span>`:badge}</${tag}>`;
 }
 function tmDetail(r,now,t){
   const iso=isoDay(now), day=tmDay(r,iso), kn=k=>t[TMKIND[k]||"kEgyeb"];
   return `<div class="tmd">
-      <div class="tmdh">${t.tmToday} · ${iso}</div>
-      ${day.length?day.map(b=>`<div class="tmr"><span class="mono">${hhmm(b.from)}–${hhmm(b.to)}</span>
+      ${day.length?`<div class="tmdh">${t.tmToday}</div>`+day.map(b=>`<div class="tmr"><span class="ora">${hhmm(b.from)}–${hhmm(b.to)}</span>
         <span>${esc(b.subj)} · ${kn(b.kind)}</span></div>`).join("")
-       :`<div class="tmr empty2">${!tmWeek(iso)?t.tmNoData:TM.szunnap.includes(iso)?t.tmHoliday:t.tmNothing}</div>`}
+       :""}
       ${r.felsz.length?`<div class="tmf">${r.felsz.map(f=>`<span class="tag">${esc(f)}</span>`).join("")}</div>`:""}
     </div>`;
 }
@@ -3164,13 +3450,14 @@ function tmCard(code,t){
   if(D!==D_OA) return "";            // az órarendi adat az OA-é (lásd renderTermek)
   if(!TM){ if(tmLoading||tmKell()) tmLoad().then(()=>{
       if(!TM) return;
-      const top=document.querySelector("#scroll .rcard .top");
+      const top=document.querySelector("#scroll .rcard .btn-row");   // a gombok alá kerül: megérkezve sem tolja el őket az ujj alól
       if(S.sel===code && !S.termek && top && !top.parentNode.querySelector(".rtm"))
         top.insertAdjacentHTML("afterend",tmCard(code,T())); });
     return ""; }
   const nev=neptunOf(code), r=nev&&TM&&TM.rooms.find(x=>x.nev===nev); if(!r) return "";
   const now=new Date();
-  return `<div class="rtm">${tmRow(r,now,t,"div",{cls:"tmrow"})}${tmDetail(r,now,t)}</div>`;
+  return `<div class="rtm">${tmRow(r,now,t,"div",{kartya:true})}${tmDetail(r,now,t)}
+    <p class="neptun">${t.inNeptun.replace("%s",`${esc(r.neptun)}${r.fero?`, ${r.fero} ${t.fo}`:""}`)}</p></div>`;
 }
 
 /* ---------- párosító mód (?parosit) ---------- */
@@ -3199,7 +3486,7 @@ function pairPick(r,t){
   return `<div class="sec"><div class="eyebrow">${t.pairFor.replace("%s",esc(r.code))} · ${r.area} m²</div>
     <div class="tmlist">${rooms.map(x=>{ const o=owner(x.nev), lv=nepLevel(x);
       return `<button class="tmrow${cur===x.nev?" open":""}" data-pair="${esc(x.nev)}">
-        <span class="tmn"><b>${esc(x.nev)}</b><i>${esc(x.neptun)}</i></span>
+        <span class="tmn"><b class="tabl" style="--tb:var(--sunk);--ti:var(--ink)">${esc(x.nev)}</b><i>${esc(x.neptun)}</i></span>
         <span class="tms">${o?t.pairTaken.replace("%s",esc(o)):lv!=null?esc(lvName(lv)):""}</span>
         <span class="tmc mono">${x.fero?x.fero+" "+t.fo:""}</span></button>`; }).join("")}
       <button class="tmrow${cur?"":" open"}" data-pair=""><span class="tmn"><b>${t.pairNone}</b></span></button></div></div>`;
@@ -3268,7 +3555,7 @@ function renderTermek(){
      ideérő esetre szól. */
   /* A lista telefonon zsákutca volt: se vissza gomb, se history-bejegyzés —
      a rendszer Vissza gombja kilépett az appból. */
-  const vissza=`<button class="listback" id="listaVissza"><span aria-hidden="true">‹</span> ${t.listBack}</button>`;
+  const vissza=`<div class="fejsor"><button class="listback" id="listaVissza" aria-label="${t.listBack}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2>${t.tmTitle}</h2></div>`;
   const kotes=()=>{ $("listaVissza").onclick=listaZar; fokuszUtana(box,fk); };
   if(D!==D_OA){ box.innerHTML=`${vissza}<div class="empty" style="padding:18px 16px">${t.tmOtherBuilding}</div>`;
     kotes(); return; }
@@ -3280,18 +3567,23 @@ function renderTermek(){
     const kulcs=g===2?st.until : g<2?(S.from?(ido[r.nev]??99):-(st.next?st.next.from:VEGE)) : 0;
     return {r,i,g,kulcs}; }).sort((a,b)=>a.g-b.g||a.kulcs-b.kulcs||a.i-b.i);
 
+  /* Ha ma egyik teremről sincs adat (félév előtt, után, ünnepnap), azt egyszer
+     mondjuk, a lista fölött — nem 24 sorban ugyanazt. A felolvasónak a sor
+     továbbra is mondja. */
+  const nincsMa=sorrend.every(x=>x.g===3), st0=nincsMa&&tmNow(TM.rooms[0],now).state;
   const rows=sorrend.map(({r})=>{
     const open=S.tmOpen===r.nev, code=open&&codeOfNev(r.nev);
     return tmRow(r,now,t,"button",{cls:"tmrow"+(open?" open":""),data:` data-tm="${esc(r.nev)}" aria-expanded="${open}"`,
-        ido:ido[r.nev]!=null?t.tmWalk.replace("%s",ido[r.nev]):""})
+        rejt:nincsMa, ido:ido[r.nev]!=null?t.tmWalk.replace("%s",ido[r.nev]):""})
       +(open?tmDetail(r,now,t)+(code?`<button class="btn tmgo" data-goto="${esc(code)}">${t.tmGoto}</button>`:""):"");
   }).join("");
 
   const shared=TM.rooms.some(r=>r.kozos)?`<br>${t.tmShared}`:"";
-  box.innerHTML=`${vissza}<div class="sec"><div class="eyebrow">${t.tmTitle}</div>
+  const felev=t.tmRange.replace("%s",esc(TM.felev)).replace("%s",TM.het1).replace("%s",tmLast());
+  const nap=iso=>new Date(iso+"T12:00").toLocaleDateString(S.lang==="hu"?"hu-HU":"en-GB",{month:"long",day:"numeric"});
+  box.innerHTML=`${vissza}<div class="sec">${nincsMa?`<p class="hirsav">${st0==="holiday"?t.tmHoliday+".":t.tmSzunet.replace("%s",esc(TM.felev)).replace("%s",nap(TM.het1)).replace("%s",nap(tmLast()))}</p>`:""}
     <div class="tmlist">${rows}</div>
-    <p class="note">${t.tmNote}${shared}<br><span class="mono">${
-      t.tmRange.replace("%s",esc(TM.felev)).replace("%s",TM.het1).replace("%s",tmLast())}</span></p></div>`;
+    <p class="note">${t.tmNote}${shared}${nincsMa?"":`<br>${felev}`}</p></div>`;
   box.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{
     S.tmOpen=S.tmOpen===b.dataset.tm?null:b.dataset.tm; renderTermek(); });
   box.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>select(b.dataset.goto));
@@ -3367,10 +3659,9 @@ function renderPanel(){
     const list=search(q);
     box.innerHTML=list.length?list.map(r=>`
       <button class="res-item" data-code="${esc(r.code)}" aria-current="${S.sel===r.code}">
-        <span class="dotc" style="background:${rc(r)};color:${rc(r)}"></span>
-        <span class="res-main"><span class="res-code mono">${neptunOf(r.code)?esc(neptunOf(r.code))+" · ":""}${esc(r.code)}</span>
-        <span class="res-name">${esc(r.name||r.cat)}</span></span>
-        <span class="res-meta">${esc(lvOf(r.level).short)}</span></button>`).join("")
+        ${tablacska(r)}
+        <span class="res-main"><span class="res-name">${esc(nevOf(r))}</span>
+        <span class="res-code">${esc(lvName(r.level))}${roomLabel(r)!==r.code?` · <span class="mono">${esc(r.code)}</span>`:""}</span></span></button>`).join("")
       :`<div class="empty">${t.nores}</div>`;
     box.querySelectorAll(".res-item").forEach(b=>b.onclick=()=>select(b.dataset.code));
     // a találatok száma a felolvasónak, gépelés után (nem minden leütésre)
@@ -3391,70 +3682,70 @@ function renderPanel(){
   if(S.sel){
     const r=ROOM[S.sel], nep=neptunOf(r.code);
     // párosított teremnél a Neptun-név a cím: a hallgató az órarendjében ezt látja
-    h+=`<div class="sec"><div class="eyebrow row">${t.room}${S.from||S.to?"":shrBtn}</div>
-      <div class="rcard"><div class="top" style="--cat:${rc(r)}">
-        <div class="code mono">${esc(r.code)}${nep?" · "+esc(r.name||r.cat):""}</div>
-        <div class="name">${esc(nep||r.name||r.cat)}</div>
-        <div class="meta"><span class="tag">${esc(lvName(r.level))}</span>
-          <span class="tag">${esc(r.cat.toLowerCase())}</span>
-          <span class="tag mono">${r.area} m²</span></div></div>
-      ${tmCard(r.code,t)}
+    const cim=nep||nevOf(r), mar=S.route&&S.to===S.sel;
+    h+=`<div class="sec"><div class="rcard"><div class="top" style="${tablaStil(r)}">
+        <h2 class="name${cim.length>8?" hosszu":""}">${esc(cim)}</h2>
+        <div class="mi">${esc(nep?`${nevOf(r)}, ${lvName(r.level).replace(/^F/,m=>S.lang==="hu"?"f":m)}`:lvName(r.level))}</div>
+        ${S.from||S.to?"":shrBtn}</div>
       <div class="btn-row"><button class="btn" id="bF">${t.setFrom}</button>
-        <button class="btn primary" id="bT">${t.setTo}</button></div></div></div>`;
+        <button class="btn${mar?"":" primary"}" id="bT">${t.setTo}</button></div>
+      ${tmCard(r.code,t)}
+      <p class="adat">${t.planKod} <span class="mono">${esc(r.code)}</span>${r.area?`, ${teruletOf(r)}`:""}</p></div></div>`;
     if(PAIRING) h+=pairPick(r,t)+pairBar(t);
   }
   /* Cél nélkül a gyorsgombok is kellenek, akkor is, ha csak az indulás adott
      (falra ragasztott QR, totem: #from=…) — onnan számolnak. A mosdóválasztó
      felül, hogy telefonon a félig nyitott panelen is látsszon. */
   const gyors=!S.to&&(!S.sel||S.sel===S.from);
+  // kész útvonalnál az útvonal a kérdés: az áll elöl, a cél adatlapja alatta
+  const teremH=h; h="";
   if(S.wc&&gyors){
-    const sub=S.from?t.qsub.replace("%s",neptunOf(S.from)||ROOM[S.from].name||ROOM[S.from].code):t.qsub0;
-    h+=`<div class="sec"><div class="eyebrow">${t.qwc} · ${esc(sub)}</div>
-      <div class="tmlist">${S.wc.lista.map(x=>`<button class="tmrow" data-wc="${x.r.code}">
-        <span class="tmn"><b>${t[x.lbl]}</b><i>${esc(x.r.code)}</i></span>
-        <span class="tms">${esc(lvName(x.r.level))} · ${x.mm.dist} ${t.m}</span>
-        <span class="tmc mono">${x.mm.min} ${t.min}</span></button>`).join("")||`<p class="note">${t.none}</p>`}</div></div>`;
+    const sub=S.from?t.qsub.replace("%s",neptunOf(S.from)||szepNev(ROOM[S.from].name)||ROOM[S.from].code):t.qsub0;
+    h+=`<div class="sec"><h2 class="cimke">${t.qwc}<small>${esc(sub)}</small></h2>
+      <div class="tmlist">${S.wc.lista.map(x=>`<button class="tmrow wc" data-wc="${x.r.code}">
+        <span class="tabl" style="--tb:var(--accent);--ti:var(--accent-ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${icoOf(x.r)[0]||"wc"}"/></svg></span>
+        <span class="tmn"><b>${t[x.lbl]}</b></span>
+        <span class="tms">${esc(lvName(x.r.level))}, ${x.mm.dist} ${t.m}</span>
+        <span class="tmc">${x.mm.min} ${t.min}</span></button>`).join("")||`<p class="note">${t.none}</p>`}</div></div>`;
   }
   if(S.from||S.to){
-    h+=`<div class="sec" id="routeSec"><div class="eyebrow row">${t.route}${shrBtn}</div><div class="ends">
+    h+=`<div class="sec" id="routeSec"><h2 class="cimke">${t.route}${shrBtn}</h2><div class="ends">
       ${epRow("from")}${epRow("to")}</div>`;
     if(S.from&&S.to&&!S.route) h+=`<p class="note">${t.none}</p>`;
     else if(S.route){
       const mm=S.mm,st=steps(S.route,mm);
+      h+=`<div class="osszeg"><b>${mm.min} ${t.min}</b><span>${mm.dist} ${t.m}${mm.vert?`, ${mm.vert} ${mm.vert===1?t.vert1:t.vert}`:""}</span></div>`;
       if(S.hasLift){
         const opt=(key,ico,label)=>{
           const m=S.mms[key]; if(!m) return "";
           return `<button class="via${S.via===key?" on":""}" data-via="${key}" aria-pressed="${S.via===key}">
             <span class="vico" aria-hidden="true">${ico}</span>
             <span class="vtx"><b>${label}</b>
-              <small class="mono">${m.dist} ${t.m} · ${m.min} ${t.min}</small></span></button>`;
+              <small>${m.min} ${t.min}, ${m.dist} ${t.m}</small></span></button>`;
         };
-        h+=`<div class="eyebrow sub">${t.viaLabel}</div>
-            <div class="viasw">${opt("stairs","⌁",t.optStairs)}${opt("lift","⇅",t.optLift)}</div>`;
+        h+=`<div class="viasw" role="group" aria-label="${t.viaLabel}">${opt("stairs",LEPES_IKON["⌁"],t.optStairs)}${opt("lift",LEPES_IKON["⇅"],t.optLift)}</div>`;
       }
-      h+=`<div class="sum">
-        <div><b class="mono">${mm.dist}</b><i>${t.m}</i><small>${t.dist}</small></div>
-        <div><b class="mono">${mm.min}</b><i>${t.min}</i><small>${t.time}</small></div>
-        <div><b class="mono">${mm.vert}</b><small>${t.vert}</small></div></div>
+      h+=`
         ${QR_KELL()?`<button class="qrsend" id="qrSend"><svg width="16" height="16" viewBox="0 0 16 16"
           fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="4" y="1.2" width="8"
           height="13.6" rx="1.6"/><path d="M7 12.2h2"/></svg>${t.qrSend}</button>`:""}
-        <ol class="steps">${st.map((x,i)=>`<li><button class="step ${x.v?"v":""}" data-s="${i}">
-          <span class="ico" aria-hidden="true">${x.ico}</span><span class="b"><span class="t">${esc(x.t)}</span>
+        <ol class="steps">${st.map((x,i)=>`<li><button class="step${x.v?" v":""}${i===st.length-1?" veg":""}" data-s="${i}">
+          <span class="ico" aria-hidden="true">${LEPES_IKON[x.ico]||x.ico}</span><span class="b"><span class="t">${esc(x.t)}</span>
           ${x.d?`<span class="d">${esc(x.d)}</span>`:""}</span></button></li>`).join("")}</ol>
         ${mm.vert?`<p class="note">${liftMegj(t)}</p>`:""}`;
       window.__steps=st;
     } else h+=`<p class="note" style="border:0;padding-top:8px">${t.hint2}</p>`;
     h+=`</div>`;
   }
+  h=S.route&&S.sel===S.to?h+teremH:teremH+h;
   if(gyors){
-    const sub=esc(S.from?t.qsub.replace("%s",neptunOf(S.from)||ROOM[S.from].name||ROOM[S.from].code):t.qsub0);
-    if(!S.from&&!S.wc) h+=`<div class="empty" style="padding:18px 16px 4px">${t.hint}</div>`;
+    const sub=esc(S.from?t.qsub.replace("%s",neptunOf(S.from)||szepNev(ROOM[S.from].name)||ROOM[S.from].code):t.qsub0);
+    if(!S.from&&!S.wc) h+=`<div class="empty sugas">${t.hint}</div>`;
     h+=`<div class="qgrid">
         <button class="qbtn" data-q="WC"><svg width="19" height="19" viewBox="0 0 20 20" fill="none"
           stroke="currentColor" stroke-width="1.5"><circle cx="6.5" cy="4" r="1.7"/><path d="M4.4 17V11H3.4l1.4-4.2h3.4L9.6 11H8.6v6z"/>
           <circle cx="14" cy="4" r="1.7"/><path d="M11.3 17l1.1-5.4h-1.1l1.4-4.8h2.6l1.4 4.8h-1.1L16.7 17z"/></svg>
-          <span>${t.qwc}<small>${sub}</small></span></button>
+          <span><span class="hosszu">${t.qwc}</span><span class="rovid">${t.qwcR}</span><small>${sub}</small></span></button>
         ${D.rooms.some(r=>r.code&&QUICK_OK("BÜFÉ",r))?`<button class="qbtn" data-q="BÜFÉ"><svg width="19" height="19" viewBox="0 0 20 20" fill="none"
           stroke="currentColor" stroke-width="1.5"><path d="M3.5 8h9v4a4.5 4.5 0 0 1-9 0z"/>
           <path d="M12.5 9h1.8a2 2 0 0 1 0 4h-.6"/><path d="M2.5 17.2h11"/><path d="M6 3.2v2M9.5 2.6v2.6"/></svg>
@@ -3462,7 +3753,7 @@ function renderPanel(){
         ${D===D_OA?`<button class="qbtn" data-q="@ROOMS"><svg width="19" height="19" viewBox="0 0 20 20" fill="none"
           stroke="currentColor" stroke-width="1.5"><rect x="2.6" y="3.4" width="14.8" height="13.2" rx="1.6"/>
           <path d="M2.6 8h14.8M7.6 8v8.6"/><circle cx="12.6" cy="12.2" r="1.5"/></svg>
-          <span>${t.qrooms}<small>${t.qroomsSub}</small></span></button>`:""}
+          <span><span class="hosszu">${t.qrooms}</span><span class="rovid">${t.qroomsR}</span><small>${t.qroomsSub}</small></span></button>`:""}
         <button class="qbtn" data-q="@ENTRY"><svg width="19" height="19" viewBox="0 0 20 20" fill="none"
           stroke="currentColor" stroke-width="1.5"><path d="M11.5 2.8h4.2v14.4h-4.2"/>
           <path d="M8.6 10H2.9M5.6 6.9 2.5 10l3.1 3.1"/></svg>
@@ -3594,7 +3885,7 @@ function epRow(kind){
   const torol=r&&!(kind==="from"&&c===START&&S.to);
   return `<div class="epw${torol?" xx":""}"><button class="ep ${kind==="to"?"to":""}" data-ep="${kind}"><span class="pin" aria-hidden="true"></span>
     <span class="txt"><small>${kind==="from"?t.start:t.dest}</small>
-    <span>${r?esc(np?`${np} · ${r.name||r.cat}`:`${r.name||r.cat} · ${r.code}`):"—"}</span></span></button>
+    <span>${r?esc(np?`${np} · ${nevOf(r)}`:`${nevOf(r)} · ${r.code}`):"—"}</span></span></button>
     ${torol?`<button class="epx" data-clear="${kind}" aria-label="${esc(kind==="from"?t.clearFrom:t.clearTo)}"><span aria-hidden="true">×</span></button>`:""}</div>`;
 }
 function renderRail(){
@@ -3720,6 +4011,7 @@ function applyLang(){
   document.documentElement.lang=S.lang;
   document.title=t.cimLap.replace("%s",epItt()); $("h1").textContent=document.title;
   $("menuBtn").setAttribute("aria-label",t.lSettings);
+  $("oeNev").textContent=t.oe; $("oLang").textContent=t.lLang; $("oRooms").textContent=t.lRooms; $("oTheme").textContent=t.lTheme;
   $("langSeg").setAttribute("aria-label",t.lLang); $("themeSeg").setAttribute("aria-label",t.lTheme);
   for(const [id,k] of [["thLight","thLight"],["thAuto","thAuto"],["thDark","thDark"]]){
     $(id).title=t[k]; $(id).setAttribute("aria-label",t[k]); }
@@ -3962,7 +4254,7 @@ const side=$("side"), grab=$("grab");
 let snap="peek";
 function snaps(){
   const h=side.offsetHeight, vh=innerHeight;
-  return {full:0, mid:Math.max(0,Math.round(h-vh*.46)), peek:Math.max(0,h-128)};
+  return {full:0, mid:Math.max(0,Math.round(h-vh*.46)), peek:Math.max(0,h-PEEK)};
 }
 function setSnap(n){
   if(!MOB())return;
@@ -3971,7 +4263,7 @@ function setSnap(n){
   side.style.setProperty("--sheet",sp[n]+"px");
   side.style.setProperty("--sheetpad",sp[n]+"px");
   document.documentElement.style.setProperty("--railb",
-    (n==="peek"?142:Math.round(innerHeight*.46)+16)+"px");
+    (n==="peek"?PEEK+14:Math.round(innerHeight*.46)+16)+"px");
   if(prev===n) return;
   if(!S.dirty) fit();
   else { S.view.y -= (insetFor(n)-insetFor(prev))/2; updateView(); }
@@ -4384,10 +4676,368 @@ function jelRetegSzint(r,mpp,zart){
   if(!q){ q=jelEgyszerusit(r.p,tol); if(zart&&q.length<4) q=r.p; lod[tol]=q; }
   return q;
 }
+/* --------------------------------- a jelenet rajza a GPU-n (WebGL2) */
+/* A térkép rajza eddig képkockánként újraépülő SVG volt: telefonprofilon
+   (négyszer lassított CPU) Budapest fölött 27 ms csak a szöveg összerakása,
+   70 KB és 428 elem — egy odarepülés 30 kép/mp-cel ment, és minden szépítés
+   (árnyék, ablak, fény) tovább lassította volna. Itt a geometria EGYSZER kerül
+   a GPU-ra (világkoordinátában, méterben), utána képkockánként csak a kamera
+   változik. Ebből telik valódi mélységre, vetett árnyékra és ablaksorokra.
+
+   Amit tudni kell:
+   - ez a réteg CSAK FEST. Hogy mi áll a képen, mekkora és mennyire
+     átlátszó, azt továbbra is a jelRajz() dönti el, és a JEL.gk-ban adja át;
+     a koppintás is az SVG-é (ott a házak alakja .gl alatt láthatatlan, de
+     megfogható). A két rajz így nem tud mást mondani;
+   - WebGL2 nélkül, vagy ha csak szoftveresen menne (egy régi totem:
+     failIfMajorPerformanceCaveat), minden a régi SVG-vel rajzolódik — ezt az
+     utat futtatják az alap tesztek, a GPU-st a tests/gl.js;
+   - a vetület a jelKam()-é, betűre ugyanaz a képlet a csúcsárnyalóban. A
+     kamera helyét a CPU vonja ki (kétszeres pontossággal): a világ 500 km
+     széles, és 16 képpont/méternél a 32 bites koordináta remegne. */
+const JGL={ gl:null, proba:false, res:new Map(), haz:new Map(), var:new Map(), pal:null, palK:"" };
+const JGL_KAM=`
+uniform vec2 u_o; uniform float u_k; uniform vec2 u_r; uniform vec2 u_t; uniform vec2 u_c; uniform vec2 u_v;
+vec3 vetit(vec2 w,float z){ vec2 d=(w+u_o)*u_k; d.y=-d.y;
+  float n=d.x*u_r.y+d.y*u_r.x;
+  return vec3(u_c.x+d.x*u_r.x-d.y*u_r.y, u_c.y+n*u_t.x-z*u_k*u_t.y, n*u_t.y+z*u_k*u_t.x); }
+vec4 klip(vec3 p){ return vec4(p.x/u_v.x*2.-1., 1.-p.y/u_v.y*2., clamp(-p.z/12000.,-1.,1.), 1.); }`;
+const JGL_PROG={
+  /* kitöltés: ország, város, tó, sziget, és az árnyékok (u_ny: a magasság ennyit tol a földön) */
+  sik:[`#version 300 es
+precision highp float; in vec3 a_p; uniform vec2 u_px; uniform vec2 u_ny; uniform vec2 u_kp; uniform vec2 u_n;${JGL_KAM}
+void main(){ vec2 w=u_kp+(a_p.xy-u_kp)*u_n.x+u_ny*a_p.z*u_n.y; vec3 p=vetit(w,0.); p.xy+=u_px; p.z=0.; gl_Position=klip(p); }`,
+  `#version 300 es
+precision mediump float; uniform vec4 u_sz; out vec4 o; void main(){ o=vec4(u_sz.rgb*u_sz.a,u_sz.a); }`],
+  /* vonal: szakaszonként egy kapszula, képpontban mért vastagsággal; a szín
+     simítása a távolságból jön, nem az élsimításból. A szaggatás világbeli
+     hosszal mér, és a nagyítással kettéosztódva áttűnik: így nem kúszik
+     végig a vonalon. */
+  vonal:[`#version 300 es
+precision highp float; in vec4 a_ab; in float a_s; uniform float u_w; uniform float u_z; uniform vec2 u_kp; uniform vec2 u_n;${JGL_KAM}
+out vec2 v_q; out float v_L; out float v_s; out float v_m;
+void main(){ vec3 a=vetit(u_kp+(a_ab.xy-u_kp)*u_n.x,u_z), b=vetit(u_kp+(a_ab.zw-u_kp)*u_n.x,u_z); vec2 d=b.xy-a.xy; float L=length(d);
+  d=L>1e-4?d/L:vec2(1.,0.); vec2 n=vec2(-d.y,d.x); float h=u_w*.5+1.;
+  float t=float(gl_VertexID&1), s=float(gl_VertexID>>1)*2.-1.;
+  vec2 p=mix(a.xy,b.xy,t)+d*h*(t*2.-1.)+n*h*s;
+  v_q=vec2(mix(-h,L+h,t),h*s); v_L=L; v_s=a_s; v_m=length(a_ab.zw-a_ab.xy)/max(L,1e-3);
+  gl_Position=klip(vec3(p,mix(a.z,b.z,t)+1.5)); }`,
+  `#version 300 es
+precision highp float; in vec2 v_q; in float v_L; in float v_s; in float v_m; uniform float u_w; uniform vec4 u_sz; uniform float u_szag; uniform float u_e; out vec4 o;
+float sav(float s,float P,float aa){ float f=abs(fract(s/P)-.5)*P; return smoothstep(-aa,aa,f-P*.17); }
+void main(){ float x=max(max(-v_q.x,v_q.x-v_L),0.); float d=length(vec2(x,v_q.y));
+  float a=clamp((u_w*.5-d)*u_e+.5,0.,1.);
+  if(u_szag>0.){ float s=v_s+clamp(v_q.x,0.,v_L)*v_m, l=log2(u_szag), P=exp2(ceil(l)), f=ceil(l)-l;
+    a*=mix(sav(s,P,v_m*.6),sav(s,P*.5,v_m*.6),smoothstep(.35,.95,f))*step(x,.01); }
+  a*=u_sz.a; if(a<.004) discard; o=vec4(u_sz.rgb*a,a); }`],
+  /* ház: falak az emeletek és a tengelyek ablakaival, és a tető. Az emeletek
+     száma a nyilvántartásé; az ablaktengely (~3,6 m) szemléltetés. */
+  haz:[`#version 300 es
+precision highp float; in vec3 a_p; in vec2 a_n; in vec3 a_u; uniform vec2 u_kp; uniform vec2 u_n;${JGL_KAM}
+out vec3 v_u; out float v_f; flat out float v_teto; flat out float v_mag;
+void main(){ vec2 w=u_kp+(a_p.xy-u_kp)*u_n.x; vec3 p=vetit(w,a_p.z*u_n.y);
+  vec2 s=vec2(a_n.x*u_r.x+a_n.y*u_r.y, a_n.x*u_r.y-a_n.y*u_r.x);
+  v_f=clamp(.5+.5*(s.x*-.62+s.y*.78),0.,1.); v_teto=dot(a_n,a_n)<.1?1.:0.; v_u=a_u; v_mag=a_u.z; gl_Position=klip(p); }`,
+  `#version 300 es
+precision highp float; in vec3 v_u; in float v_f; flat in float v_teto; flat in float v_mag;
+uniform vec3 u_vil, u_arn, u_tet, u_abl, u_feny; uniform float u_a; uniform float u_ej; uniform float u_mag; out vec4 o;
+float zaj(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float ab(float x,float lo,float hi,float w){ return smoothstep(lo-w,lo+w,x)-smoothstep(hi-w,hi+w,x); }
+void main(){ vec3 c;
+  if(v_teto>.5) c=u_tet;
+  else {
+    c=mix(u_arn,u_vil,v_f);
+    float t=v_u.y/max(v_mag,1.);
+    c*=.80+.20*smoothstep(0.,.42,t);                       // a tövénél sötétebb: a ház a földön áll
+    c=mix(c,u_tet,.55*smoothstep(1.-.22/max(v_mag,1.),1.,t)); // párkány
+    vec2 w=vec2(fwidth(v_u.x),fwidth(v_u.y));
+    float lat=(1.-smoothstep(.22,.55,max(w.x,w.y)));       // túl apró ablak nem vibrál: elsimul
+    if(lat>0.&&v_u.x>=0.){ vec2 f=fract(v_u.xy); vec2 id=floor(v_u.xy);
+      float m=ab(f.x,.2,.8,w.x*.6)*ab(f.y,.24,.78,w.y*.6)*lat;
+      float eg=step(1.-u_ej*.62,zaj(id+floor(u_mag*7.)));
+      vec3 uv=mix(u_abl*(.82+.36*zaj(id.yx)),u_feny*(.72+.4*zaj(id*1.7)),eg);
+      c=mix(c,uv,m*mix(.62,.92,eg)); } }
+  o=vec4(c*u_a,u_a); }`],
+  /* rács: a makettezők vágólapja. Kilométer-hálót nem mond, csak a léptéket
+     és a mozgást érezteti a házak közti üres földön; a sűrűsége a
+     nagyítással kettéosztódva tűnik át, nem ugrik. */
+  racs:[`#version 300 es
+void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); gl_Position=vec4(p*2.-1.,0.,1.); }`,
+  `#version 300 es
+precision highp float; uniform vec2 u_r; uniform vec2 u_t; uniform vec2 u_c; uniform vec2 u_m; uniform vec4 u_sz; uniform vec3 u_h; uniform vec2 u_o; out vec4 o;
+float vo(vec2 w,float P){ vec2 g=abs(fract(w/P-.5)-.5)*P/fwidth(w); return 1.-clamp(min(g.x,g.y),0.,1.); }
+void main(){ vec2 q=vec2(gl_FragCoord.x,u_m.y-gl_FragCoord.y)/u_h.y-u_c; q.y/=max(u_t.x,.05);
+  vec2 d=vec2(q.x*u_r.x+q.y*u_r.y,q.y*u_r.x-q.x*u_r.y); vec2 w=vec2(d.x,-d.y)*u_h.x+u_o;
+  float P=u_h.z*4., f=u_sz.a; float a=max(vo(w,P),max(vo(w,P*.5)*.62,0.)); a=max(a,vo(w,P*.25)*fract(u_t.y)*.55); a*=f; o=vec4(u_sz.rgb*a,a); }`],
+  /* levegő: a dőlt kép távolában (fönt) a táj a pára színébe vész, a szélek enyhén sötétülnek */
+  para:[`#version 300 es
+void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); gl_Position=vec4(p*2.-1.,0.,1.); }`,
+  `#version 300 es
+precision mediump float; uniform vec3 u_eg; uniform vec3 u_mely; uniform vec3 u_d; uniform vec2 u_m; out vec4 o;
+void main(){ vec2 q=gl_FragCoord.xy/u_m; float a=u_d.x*pow(smoothstep(.45,1.,q.y),1.6);
+  float s=u_d.y*smoothstep(.45,1.05,length((q-.5)*vec2(1.25,1.)));
+  float k=a+s*(1.-a); vec3 c=k>0.?mix(u_mely,u_eg,a/k):u_eg; o=vec4(c*k,k); }`],
+  hatter:[`#version 300 es
+void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); gl_Position=vec4(p*2.-1.,0.,1.); }`,
+  `#version 300 es
+precision highp float; uniform vec3 u_eg; uniform vec3 u_mely; uniform vec2 u_m; out vec4 o;
+void main(){ vec2 q=gl_FragCoord.xy/u_m; vec3 c=mix(u_mely,u_eg,smoothstep(0.,1.,q.y));
+  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; o=vec4(c,1.); }`],
+};
+/* A réteg egyszer próbálkozik; ha nincs GPU, a jelenet SVG marad. */
+function jelGl(){
+  if(JGL.proba) return JGL.gl;
+  JGL.proba=true;
+  try{
+    const c=$("epvGl"), kell=!!window.__GL_SZOFTVER;      // a tesztnek szoftveresen is
+    const gl=c&&c.getContext("webgl2",{alpha:false,antialias:true,stencil:true,depth:true,
+      powerPreference:"high-performance",failIfMajorPerformanceCaveat:!kell});
+    if(!gl) return null;
+    /* A failIfMajorPerformanceCaveat nem minden szoftveres utat ismer fel: a
+       megjelenítő neve is számít. Szoftveresen az SVG a gyorsabb. */
+    const di=gl.getExtension("WEBGL_debug_renderer_info"), nev=di?String(gl.getParameter(di.UNMASKED_RENDERER_WEBGL)):"";
+    if(!kell&&/swiftshader|llvmpipe|softpipe|basic render|software/i.test(nev)) return null;
+    const prog={};
+    for(const [n,[v,f]] of Object.entries(JGL_PROG)){
+      const p=gl.createProgram();
+      for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+        const sh=gl.createShader(t); gl.shaderSource(sh,s); gl.compileShader(sh); gl.attachShader(p,sh); }
+      ["a_p","a_n","a_u","a_ab","a_s"].forEach((a,i)=>gl.bindAttribLocation(p,i,a));
+      gl.linkProgram(p);
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(n+": "+(gl.getProgramInfoLog(p)||"")+
+        gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)||"").join(" "));
+      const u={}, N=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
+      for(let i=0;i<N;i++){ const a=gl.getActiveUniform(p,i).name; u[a]=gl.getUniformLocation(p,a); }
+      prog[n]={p,u};
+    }
+    JGL.prog=prog; JGL.gl=gl; JGL.res.clear(); JGL.haz.clear(); JGL.var.clear();
+    /* Elvesztett környezet (alvás, meghajtó-újraindulás): azonnal az SVG
+       rajzol tovább, és ha a böngésző visszaadja, újra felépül. */
+    if(!c.__kotve){ c.__kotve=1;
+      c.addEventListener("webglcontextlost",e=>{ e.preventDefault(); JGL.gl=null; JGL.proba=true; jelGlOsztaly(); jelKer(); });
+      c.addEventListener("webglcontextrestored",()=>{ JGL.proba=false; jelGl(); jelGlOsztaly(); jelKer(); }); }
+  }catch(e){ console.warn("térkép: SVG-re vált,",e.message); JGL.gl=null; }
+  jelGlOsztaly();
+  return JGL.gl;
+}
+function jelGlOsztaly(){ const t=$("terkep"); if(t) t.classList.toggle("gl",!!JGL.gl); }
+/* Háromszögelés füllevágással: a gyűrű egyszerű sokszög (nincs benne lyuk),
+   és egyszer fut le betöltéskor — a legnagyobb az országhatár, 352 pont. */
+function jelHaromszog(g){
+  let n=g.length; if(n>1&&g[0][0]===g[n-1][0]&&g[0][1]===g[n-1][1]) n--;
+  let a=0; for(let i=0;i<n;i++){ const p=g[i],q=g[(i+1)%n]; a+=p[0]*q[1]-q[0]*p[1]; }
+  const ix=[]; for(let i=0;i<n;i++) ix.push(a>0?i:n-1-i);
+  const kr=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  const ki=[]; let or=0;
+  for(let i=0;ix.length>3&&or<ix.length;){
+    const m=ix.length, i0=ix[(i+m-1)%m], i1=ix[i%m], i2=ix[(i+1)%m], A=g[i0],B=g[i1],C=g[i2];
+    const t=kr(A,B,C); let ful=t>0;
+    if(ful) for(const j of ix){ if(j===i0||j===i1||j===i2) continue; const P=g[j];
+      if(kr(A,B,P)>=0&&kr(B,C,P)>=0&&kr(C,A,P)>=0){ ful=false; break; } }
+    if(ful||t===0){ if(ful) ki.push(i0,i1,i2); ix.splice(i%m,1); or=0; i=i%Math.max(1,ix.length); }
+    else { i=(i+1)%m; or++; }
+  }
+  if(ix.length===3) ki.push(ix[0],ix[1],ix[2]);
+  return ki;
+}
+function jelGlTar(adatok){                         // [[attribútum, méret, Float32Array, példányonként?], …]
+  const gl=JGL.gl, vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  for(const [i,m,d,inst,lep,elt] of adatok){
+    const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,m,gl.FLOAT,false,lep||0,elt||0);
+    if(inst) gl.vertexAttribDivisor(i,1);
+  }
+  gl.bindVertexArray(null); return vao;
+}
+/* Vonalak (vagy gyűrűk) a világban, a saját közepükhöz képest. */
+function jelGlVonalTar(gyuruk, zart){
+  let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
+  for(const g of gyuruk) for(const [x,y] of g){ if(x<a)a=x; if(y<b)b=y; if(x>c)c=x; if(y>d)d=y; }
+  const o=[(a+c)/2,(b+d)/2], ab=[], s=[];
+  for(const g of gyuruk){ let t=0; const n=g.length;
+    for(let i=0;i<(zart?n:n-1);i++){ const p=g[i], q=g[(i+1)%n], L=Math.hypot(q[0]-p[0],q[1]-p[1]); if(!L) continue;
+      ab.push(p[0]-o[0],p[1]-o[1],q[0]-o[0],q[1]-o[1]); s.push(t); t+=L; } }
+  return { o, n:s.length, vao:jelGlTar([[3,4,new Float32Array(ab),1],[4,1,new Float32Array(s),1]]) };
+}
+function jelGlSikTar(gyuruk){
+  const o=gyuruk[0][0], p=[];
+  for(const g of gyuruk) for(const i of jelHaromszog(g)) p.push(g[i][0]-o[0],g[i][1]-o[1],0);
+  return { o, n:p.length/3, vao:jelGlTar([[0,3,new Float32Array(p)]]) };
+}
+/* Egy helyek.json-réteg a GPU-n: egyszer épül, a tömb maga a kulcs. */
+function jelGlReteg(l, sik, zart){
+  const k=l; let r=JGL.res.get(k); if(!r) JGL.res.set(k,r={});
+  const gy=()=>jelReteg(l).map(x=>x.p);
+  if(sik&&!r.sik) r.sik=jelGlSikTar(gy());
+  if(!sik&&!r.vonal) r.vonal=jelGlVonalTar(gy(),zart);
+  return sik?r.sik:r.vonal;
+}
+/* Egy ház: a fal és a tető, a ház saját közepéhez képest, méterben. */
+function jelGlHazTar(g0, magas, szint){
+  const g=g0.slice(); if(g.length>1&&g[0][0]===g[g.length-1][0]&&g[0][1]===g[g.length-1][1]) g.pop();
+  const p=[], n=[], u=[], v=(x,y,z,nx,ny,a,b)=>{ p.push(x,y,z); n.push(nx,ny); u.push(a,b,szint); };
+  for(let i=0;i<g.length;i++){ const A=g[i],B=g[(i+1)%g.length], dx=B[0]-A[0], dy=B[1]-A[1], L=Math.hypot(dx,dy); if(!L) continue;
+    const nx=dy/L, ny=-dx/L, t=Math.round(L/3.6), a0=t<1?-9:0, a1=t<1?-9:t;
+    v(A[0],A[1],0,nx,ny,a0,0); v(B[0],B[1],0,nx,ny,a1,0); v(B[0],B[1],magas,nx,ny,a1,szint);
+    v(A[0],A[1],0,nx,ny,a0,0); v(B[0],B[1],magas,nx,ny,a1,szint); v(A[0],A[1],magas,nx,ny,a0,szint); }
+  const fal=p.length/3;
+  for(const i of jelHaromszog(g)) v(g[i][0],g[i][1],magas,0,0,0,szint);
+  return { fal, n:p.length/3, vao:jelGlTar([[0,3,new Float32Array(p)],[1,2,new Float32Array(n)],[2,3,new Float32Array(u)]]),
+           el:jelGlVonalTar([g],1), magas };
+}
+/* A színek: a téma változóiból és két kézzel hangolt sorból. Nappal hűvös,
+   napsütötte makett; sötétben este van: a megnyitható házak ablaka ég. */
+function jelGlPaletta(){
+  const st=getComputedStyle(document.documentElement), v=n=>st.getPropertyValue(n).trim();
+  const k=v("--surface")+v("--accent")+v("--ink"); if(JGL.pal&&JGL.palK===k) return JGL.pal;
+  const h=s=>{ s=s.replace("#",""); if(s.length===3) s=[...s].map(c=>c+c).join(""); const i=parseInt(s.slice(0,6),16); return [(i>>16&255)/255,(i>>8&255)/255,(i&255)/255]; };
+  const surf=h(v("--surface")), ej=surf[0]+surf[1]+surf[2]<1.2;
+  const P=ej?{ ej:1, eg:"#16243a", mely:"#070c14", fold:"#17212f", foldEl:"#0a111b", hatar:"#3f5670", varos:"#1a2739", megye:"#2c3c50", kerulet:"#33465e",
+      viz:"#1f4f7c", vizMely:"#17406a", vizPart:"#2b618f", autop:"#c07a49", fout:"#8a6446", mellek:"#3d4353", vasut:"#5b7088", arny:"#000308", arnyA:.42,
+      racs:"#4d6a92", racsA:.30, para:"#16243c", paraA:.6, szel:"#04070c", szelA:.5,
+      van:["#6482dc","#1f3478","#6d8be2","#16244f"], nem:["#4b5b70","#222d3b","#5d6e84","#1a2430"], feny:"#ffd38a", kiem:"#a9c1ff" }
+    :{ ej:0, eg:"#d6e2f4", mely:"#eef2f8", fold:"#fdfefe", foldEl:"#b9c7da", hatar:"#a9b9cd", varos:"#e9eff9", megye:"#d5dde8", kerulet:"#c0ccdd",
+      viz:"#8cc0ea", vizMely:"#6fadde", vizPart:"#c3dff5", autop:"#e58a55", fout:"#f0b98f", mellek:"#f3dccb", vasut:"#8b98a8", arny:"#0d1f45", arnyA:.17,
+      racs:"#8ea6cc", racsA:.34, para:"#dbe6f7", paraA:.62, szel:"#7f97bd", szelA:.16,
+      van:["#a9bdf0","#2c4aa6","#dbe4fb","#24408f"], nem:["#e9ecf1","#9aa5b5","#fafbfc","#7f8da1"], feny:"#fff1cf", kiem:"#00288c" };
+  const c={}; for(const [n,x] of Object.entries(P)) c[n]=typeof x==="string"?h(x):Array.isArray(x)?x.map(h):x;
+  c.kiem=h(v("--accent")); JGL.pal=c; JGL.palK=k; return c;
+}
+const jelKev=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+/* A rajz: háttér, a föld lapja (árnyékkal, mint egy asztalra tett makett),
+   víz, utak, a házak árnyéka, a házak mélységben, végül a levegő. */
+function jelGlRajz(G){
+  const gl=JGL.gl; if(!gl||!G) return;
+  const cv=gl.canvas, dpr=Math.min(2,window.devicePixelRatio||1), W=JEL.W, H=JEL.H, pw=Math.round(W*dpr), ph=Math.round(H*dpr);
+  if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; }
+  const c=jelGlPaletta(), k=JEL.k, mpp=1/k, dol=jelDol(), rad=Math.PI/180;
+  const r=JEL.rot*rad, cr=Math.cos(r), sr=Math.sin(r), ct=Math.cos(dol*rad), st=Math.sin(dol*rad);
+  const X0=W/2+JEL.ox, Y0=H/2+JEL.oy;
+  gl.viewport(0,0,pw,ph); gl.disable(gl.DEPTH_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
+  gl.depthMask(true); gl.colorMask(true,true,true,true); gl.stencilMask(255); gl.clearStencil(0);
+  gl.clear(gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+  const vilag={k,cr,sr,ct,st,X0,Y0,cx:JEL.cx,cy:JEL.cy};
+  let most=null;
+  const be=(n,K,o)=>{ const P=JGL.prog[n]; if(most!==n){ gl.useProgram(P.p); most=n; } const u=P.u;
+    if(K){ gl.uniform2f(u.u_o,o[0]-K.cx,o[1]-K.cy); gl.uniform1f(u.u_k,K.k); gl.uniform2f(u.u_r,K.cr,K.sr); gl.uniform2f(u.u_t,K.ct,K.st);
+      gl.uniform2f(u.u_c,K.X0,K.Y0); gl.uniform2f(u.u_v,W,H); }
+    return u; };
+  const kev=()=>{ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); };
+  const sik=(T,sz,a,px,K)=>{ const u=be("sik",K||vilag,T.o); gl.uniform4f(u.u_sz,sz[0],sz[1],sz[2],a); gl.uniform2f(u.u_px,px?px[0]:0,px?px[1]:0);
+    gl.uniform2f(u.u_ny,0,0); gl.uniform2f(u.u_kp,0,0); gl.uniform2f(u.u_n,1,1); gl.bindVertexArray(T.vao); gl.drawArrays(gl.TRIANGLES,0,T.n); };
+  const vonal=(T,sz,a,w,op)=>{ op=op||{}; const u=be("vonal",op.K||vilag,op.o||T.o); gl.uniform4f(u.u_sz,sz[0],sz[1],sz[2],a*Math.min(1,w/.9)); gl.uniform1f(u.u_w,Math.max(w,.9));
+    gl.uniform1f(u.u_szag,op.szag?op.szag*mpp:0); gl.uniform1f(u.u_z,op.z||0); gl.uniform2f(u.u_kp,0,0); gl.uniform2f(u.u_n,op.n||1,1); gl.uniform1f(u.u_e,op.lagy?op.lagy:dpr);
+    gl.bindVertexArray(T.vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,T.n); };
+
+  const ures=JGL.ures||(JGL.ures=gl.createVertexArray());
+  const racs=(szin,a)=>{ if(a<.01) return;
+    // P0: a legfinomabb, még ki nem rajzolt lépcső; a tört rész viszi az áttűnését
+    const l=Math.log2(26*mpp), P=Math.pow(2,Math.ceil(l)), f=Math.min(.999,Math.max(0,Math.ceil(l)-l));
+    const u=be("racs"), m=P*4; gl.uniform2f(u.u_r,cr,sr); gl.uniform2f(u.u_t,ct,f); gl.uniform2f(u.u_c,X0,Y0); gl.uniform2f(u.u_m,pw,ph);
+    gl.uniform4f(u.u_sz,szin[0],szin[1],szin[2],a); gl.uniform3f(u.u_h,mpp,dpr,P);
+    gl.uniform2f(u.u_o,((JEL.cx%m)+m)%m,((JEL.cy%m)+m)%m); gl.bindVertexArray(ures); gl.drawArrays(gl.TRIANGLES,0,3); };
+  { const u=be("hatter"); gl.uniform3fv(u.u_eg,c.eg); gl.uniform3fv(u.u_mely,c.mely); gl.uniform2f(u.u_m,pw,ph); gl.bindVertexArray(ures); gl.drawArrays(gl.TRIANGLES,0,3); }
+  kev();
+  /* 1. A föld és a vaktérkép rétegei, a jelRajz() sorrendjében. A réteg
+     átlátszósága a talaj színe felé kever (nem alfa): a szakaszok találkozása
+     különben sötét pöttyöket hagyna egy félig áttűnt úton. */
+  const orsz=G.orszOp, talaj=jelKev(c.varos,c.fold,orsz);
+  let racsKesz=false;
+  for(const q of G.retegek){
+    if(!q.l||!q.l.length) continue;
+    if(!racsKesz&&!["jFold","jVaros","jKerulet","jMegye"].includes(q.cls)){ racsKesz=true; racs(c.racs,(1-orsz)*Math.min(1,Math.max(0,Math.log2(60/mpp)/2))*c.racsA); }
+    const a=Math.min(1,q.op*3), sz=x=>jelKev(talaj,x,q.op);
+    switch(q.cls){
+      case "jFold": { const T=jelGlReteg(q.l,1);
+        // puha vetett árnyék és a lap éle: az ország egy asztalra tett makett — a városnál a lap széle messze van, elmarad
+        if(orsz>.01){ const m=Math.min(1,W/900+.45);
+          for(let i=7;i>0;i--) sik(T,c.arny,c.arnyA*.2*orsz,[i*1.1*m,3+i*2.6*m]);
+          for(let i=4;i>0;i--) sik(T,c.foldEl,1,[0,i*m]); }
+        sik(T,c.fold,1); vonal(jelGlReteg(q.l,0,1),c.hatar,1,1.3); break; }
+      case "jVaros": sik(jelGlReteg(q.l,1),c.varos,1-orsz*.4); vonal(jelGlReteg(q.l,0,1),c.hatar,.8,1.3); break;
+      case "jMegye": vonal(jelGlReteg(q.l),sz(c.megye),a,1); break;
+      case "jKerulet": vonal(jelGlReteg(q.l),sz(c.kerulet),a,1,{szag:9}); break;
+      case "jTo": vonal(jelGlReteg(q.l,0,1),c.vizPart,1,2.4); sik(jelGlReteg(q.l,1),c.viz,1); break;
+      case "jFolyo": vonal(jelGlReteg(q.l),sz(c.viz),a,q.w); break;
+      case "jViz": { const T=jelGlReteg(q.l), w=q.w;     // part, víz, és a meder mélye: sávonként egyre keskenyebben
+        vonal(T,c.vizPart,1,w+Math.min(5,w*.35)); vonal(T,c.viz,1,w);
+        if(w>9) for(let i=1;i<=5;i++) vonal(T,jelKev(c.viz,c.vizMely,i/5),1,w*(1-i*.15),{lagy:.6}); break; }
+      case "jSziget": vonal(jelGlReteg(q.l,0,1),c.vizPart,1,3); sik(jelGlReteg(q.l,1),c.varos,1); break;
+      case "jVasut": case "jVVasut": vonal(jelGlReteg(q.l),sz(c.vasut),a,q.w,{szag:9}); break;
+      case "jFout": case "jVFout": vonal(jelGlReteg(q.l),sz(c.fout),a,q.w); break;
+      case "jVMellek": vonal(jelGlReteg(q.l),sz(c.mellek),a,q.w); break;
+      case "jAutop": case "jVAutop": if(q.w>3.5) vonal(jelGlReteg(q.l),sz(jelKev(c.autop,talaj,.55)),a,q.w+2); vonal(jelGlReteg(q.l),sz(c.autop),a,q.w); break;
+    }
+  }
+  /* 2. Házak. A fény a képernyőhöz kötött (mint a jelKam().feny-ben), balról
+     jön; az árnyék jobbra és kicsit hátra dől, a hossza a magasságé. Négy,
+     egyre hosszabb rétegből lágy a széle; a sablon (stencil) miatt két ház
+     egymásra eső árnyéka sem sötétebb. */
+  const arnyek=(db,al,alap)=>{ if(al<=.003) return;
+    gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP,gl.KEEP,gl.REPLACE);
+    for(let i=0;i<4;i++){ gl.stencilFunc(gl.NOTEQUAL,alap+i,255); const h=.42+i*.13;
+      for(const b of db){ const K=b.K, u=be("sik",K,b.o), sx=.95*h, sy=.42*h;
+        gl.uniform4f(u.u_sz,c.arny[0],c.arny[1],c.arny[2],al*c.arnyA*.42*(b.a==null?1:b.a)); gl.uniform2f(u.u_px,0,0);
+        gl.uniform2f(u.u_ny,sx*K.cr-sy*K.sr,sx*K.sr+sy*K.cr); gl.uniform2f(u.u_kp,0,0); gl.uniform2f(u.u_n,b.g,b.gm);
+        gl.bindVertexArray(b.T.vao); gl.drawArrays(gl.TRIANGLES,0,b.T.n); } }
+    gl.disable(gl.STENCIL_TEST); };
+  const hazak=(db,al)=>{
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    const kor=szin=>{ for(const b of db){ const u=be("haz",b.K,b.o), s=b.van?c.van:c.nem;
+      gl.uniform2f(u.u_kp,0,0); gl.uniform2f(u.u_n,b.g,b.gm); gl.uniform1f(u.u_a,al);
+      if(szin){ gl.uniform3fv(u.u_vil,s[0]); gl.uniform3fv(u.u_arn,s[1]); gl.uniform3fv(u.u_tet,s[2]); gl.uniform3fv(u.u_abl,s[3]);
+        gl.uniform3fv(u.u_feny,c.feny); gl.uniform1f(u.u_ej,c.ej?(b.van?1:.28):0); gl.uniform1f(u.u_mag,b.T.magas); }
+      gl.bindVertexArray(b.T.vao); gl.drawArrays(gl.TRIANGLES,0,b.T.n); } };
+    // félig áttűnt ház: előbb csak a mélység, hogy a hátsó fala ne látsszon át
+    if(al<1){ gl.colorMask(false,false,false,false); kor(0); gl.colorMask(true,true,true,true); }
+    kor(1);
+    gl.depthMask(false);
+    for(const b of db) vonal(b.T.el, b.most?c.kiem:jelKev(b.van?c.van[1]:c.nem[1],b.van?c.van[2]:c.nem[2],b.van?.15:.35), al*(b.most?1:.75), b.most?2.4:1.1,
+      {K:b.K,o:b.o,z:b.T.magas*b.gm,n:b.g});
+    gl.depthMask(true); gl.disable(gl.DEPTH_TEST); };
+  if(G.hazak.length){
+    const db=G.hazak.map(h=>{ let T=JGL.haz.get(h.kod);
+      if(!T){ T=jelGlHazTar(h.gyuru.map(([x,y])=>[x-h.kp[0],y-h.kp[1]]),h.magas,Math.round(h.magas/JEL_SZINT)); JGL.haz.set(h.kod,T); }
+      return { T, K:vilag, o:h.kp, g:h.g, gm:h.gm, van:h.van, most:h.most }; });
+    arnyek(db,G.hazOp,1); hazak(db,G.hazOp);
+  }
+  for(const m of G.modellek){
+    const K={k:m.s,cr:1,sr:0,ct:m.ct,st:m.st,X0:m.x,Y0:m.y,cx:0,cy:0};
+    const db=m.adat.map(b=>{ let T=JGL.var.get(b.kod);
+      if(!T){ T=jelGlHazTar(b.gyuru,b.magas,Math.round(b.magas/VAROS_SZINT)); JGL.var.set(b.kod,T); }
+      return { T, K, o:[b.kx,b.ky], g:1, gm:1, van:b.van, most:b.most }; });
+    gl.clear(gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);
+    arnyek(db,m.a,1); hazak(db,m.a);
+  }
+  /* 3. A levegő: csak a dőlt képen van távolság, felülnézetben csak a szélek mélyülnek. */
+  { const u=be("para"); gl.uniform3fv(u.u_eg,c.para); gl.uniform3fv(u.u_mely,c.szel); gl.uniform3f(u.u_d,c.paraA*Math.min(1,dol/JEL_DOL),c.szelA,0);
+    gl.uniform2f(u.u_m,pw,ph); gl.bindVertexArray(ures); gl.drawArrays(gl.TRIANGLES,0,3); }
+  gl.bindVertexArray(null);
+}
 /* A jelenet SVG-je a pillanatnyi kamerából. Minden képkockán újraépül: az
    ország határa 352 pont, a Duna 168, és a házakból csak a képen lévők
    kerülnek bele (kivágás) — ez kevesebb munka, mint rétegeket tologatni, és
-   a dőlés miatt úgysem lenne elég egy eltolás. */
+   a dőlés miatt úgysem lenne elég egy eltolás. Ha van GPU, a rétegeket, a
+   tömegeket és a modelleket a jelGlRajz() festi (JEL.gk), és itt csak a
+   jelek, a címkék meg a házak láthatatlan, megkoppintható alakja marad. */
+/* Ami két képkocka közt nem változik: a települések, a csoportok, a
+   modelljeik és a házak gyűrűi. Egyszer számoljuk, és csak új adatnál vagy
+   másik nyitott épületnél újra — előtte képkockánként, minden házra. */
+let JEL_ALL=null;
+function jelAllando(){
+  const itt=epItt();
+  if(JEL_ALL&&JEL_ALL.e===EPULETEK&&JEL_ALL.h===HELYEK&&JEL_ALL.itt===itt&&JEL_ALL.nyelv===S.lang) return JEL_ALL;
+  const tl=new Map(), nyit=l=>l.filter(e=>e.navigalhato).length;
+  if(EPULETEK) for(const e of Object.values(EPULETEK.epuletek)){
+    const n=epvTel(e); if(!n||!epvHely(e)) continue;
+    if(!tl.has(n)) tl.set(n,[]); tl.get(n).push(e);
+  }
+  const telek=[...tl].map(([n,l])=>{ const hs=l.map(epvHely);
+    return { n, l, nyit:nyit(l), adat:jelVarosAdat(l), w:hs.reduce((a,h)=>{ const q=JELVET.p(h.lon,h.lat); return [a[0]+q[0]/hs.length,a[1]+q[1]/hs.length]; },[0,0]) }; });
+  const csop=[]; for(const [,l] of tl) for(const c of epvCsoportok(l,JELVET,CSOP_M)) csop.push({c, nyit:nyit(c.tag), adat:jelVarosAdat(c.tag)});
+  const hazak=EPULETEK?Object.values(EPULETEK.epuletek).map(e=>jelHaz(e)||jelPont(e)).filter(Boolean):[];
+  return JEL_ALL={ e:EPULETEK, h:HELYEK, itt, nyelv:S.lang, telek, csop, hazak };
+}
 function jelRajz(){
   if(!HELYEK||!JEL.W) return "";
   const kam=jelKam(), mpp=jelMpp(), t=T();
@@ -4401,11 +5051,16 @@ function jelRajz(){
   const lathato=bb=>bb[2]>=lx0&&bb[0]<=lx1&&bb[3]>=ly0&&bb[1]<=ly1;
 
   let svg="";
+  /* A GPU-nak átadott kép: ugyanazok a döntések (mi, mekkora, mennyire áttűnt). */
+  const vanGl=!!jelGl(), G=JEL.gk={retegek:[],hazak:[],hazOp:0,modellek:[],orszOp:0};
+  const egy=l=>l.length===1?l:(l.__elso||(l.__elso=[l[0]]));
+  const gr=(cls,l,zart,op,w)=>{ if(l&&l.length) G.retegek.push({cls,l,zart,op,w}); };
   const lg=Math.log, sima=u=>{ u=Math.max(0,Math.min(1,u)); return u*u*(3-2*u); };
   /* A vaktérkép rétegei (tools/vakterkep.py): felirat nélkül, a világ
      koordinátáiban egyszer kiszámolva (jelReteg), és csak ami a képre esik. */
   const SZAGG=new Set(["jVasut","jVVasut","jKerulet"]);
-  const retegUt=(l,zart,cls,st)=>{ let d=""; const szint=!SZAGG.has(cls);
+  const retegUt=(l,zart,cls,st,op,w)=>{ gr(cls,l,zart,op==null?1:op,w||1); if(vanGl) return "";
+    let d=""; const szint=!SZAGG.has(cls);
     for(const r of jelReteg(l)) if(lathato(r.bb)) d+=ut((szint?jelRetegSzint(r,mpp,zart):r.p).map(w=>P(w[0],w[1],0)),zart);
     return d?`<path class="${cls}"${st?` style="${st}"`:""} d="${d}"/>`:""; };
   /* Az ország rétegei (megyék, folyók: Natural Earth, 1:10 millió) az ország
@@ -4418,13 +5073,16 @@ function jelRajz(){
   /* 1. réteg: a föld. Az ország határa mindig, a településé csak közelebbről
      (országos nagyításon egybeolvadna a jelével). */
   const M=HELYEK.terkep;
-  svg+=`<path class="jFold" d="${vilagUt(M.orszag.hatar[0],1)}"/>`;
-  if(orszOp>0.01) svg+=retegUt(M.orszag.megyek,0,"jMegye",`opacity:${orszOp.toFixed(2)}`);
+  G.orszOp=orszOp;
+  gr("jFold",egy(M.orszag.hatar),1,1);
+  if(!vanGl) svg+=`<path class="jFold" d="${vilagUt(M.orszag.hatar[0],1)}"/>`;
+  if(orszOp>0.01) svg+=retegUt(M.orszag.megyek,0,"jMegye",`opacity:${orszOp.toFixed(2)}`,orszOp);
   for(const kulcs of ["bp","fehervar","nagymaros"]){
     if(mpp>JEL_MPP_VAROS) break;
     const m=M[kulcs]; if(!m) continue;
-    svg+=`<path class="jVaros" d="${vilagUt(m.hatar[0],1)}"/>`;
-    if(kerOp>0.01&&m.keruletek) svg+=retegUt(m.keruletek,0,"jKerulet",`opacity:${kerOp.toFixed(2)}`);
+    gr("jVaros",egy(m.hatar),1,1);
+    if(!vanGl) svg+=`<path class="jVaros" d="${vilagUt(m.hatar[0],1)}"/>`;
+    if(kerOp>0.01&&m.keruletek) svg+=retegUt(m.keruletek,0,"jKerulet",`opacity:${kerOp.toFixed(2)}`,kerOp);
   }
   /* 2. réteg: a víz. A tavak minden léptéken (a Velencei-tó Székesfehérvár
      képén az egyetlen tájékozódási pont), a többi folyó az ország képén, a
@@ -4434,19 +5092,21 @@ function jelRajz(){
      telefonon (~1300) vékonyabb — ott a 390 képpontos országon a teljes
      vastagság nehéz, sűrű hálónak látszott. */
   if(orszOp>0.01) svg+=retegUt(M.orszag.folyok,0,"jFolyo",
-    `opacity:${orszOp.toFixed(2)};stroke-width:${Math.max(0.7,Math.min(1.3,650/mpp)).toFixed(2)}px`);
+    `opacity:${orszOp.toFixed(2)};stroke-width:${Math.max(0.7,Math.min(1.3,650/mpp)).toFixed(2)}px`,orszOp,Math.max(0.7,Math.min(1.3,650/mpp)));
   /* Közelről CSAK a település saját szakasza: az országos vonal durvább, és
      a kettő egymásra rajzolva kereszteződő szalagoknak látszott. */
-  const varosViz=["bp","fehervar","nagymaros"].flatMap(k=>(M[k]&&M[k].duna)||[]);
+  const varosViz=M.__varosViz||(M.__varosViz=["bp","fehervar","nagymaros"].flatMap(k=>(M[k]&&M[k].duna)||[]));
   const vizek = mpp>JEL_MPP_VAROS ? M.orszag.duna : (varosViz.length?varosViz:M.orszag.duna);
   /* A Duna vonala középvonal; a valódi 350 m-es szélességet a nagyításhoz
      mérjük, hogy közelről folyó legyen, országos léptéken meg vonal. */
   const vizSzel=Math.max(2.5,Math.min(44,350/mpp)).toFixed(1);
-  for(const g of vizek) svg+=`<path class="jViz" style="stroke-width:${vizSzel}px" d="${vilagUt(g)}"/>`;
+  gr("jViz",vizek,0,1,+vizSzel);
+  if(!vanGl) for(const g of vizek) svg+=`<path class="jViz" style="stroke-width:${vizSzel}px" d="${vilagUt(g)}"/>`;
   // a sziget a víz FÖLÉ kerül, különben a Duna szélesítve elnyelte a Margit-szigetet
   if(mpp<=JEL_MPP_VAROS) for(const kulcs of ["bp","fehervar","nagymaros"]){
     const m=M[kulcs]; if(!m) continue;
-    for(const g of m.sziget||[]) svg+=`<path class="jSziget" d="${vilagUt(g,1)}"/>`;
+    gr("jSziget",m.sziget,1,1);
+    if(!vanGl) for(const g of m.sziget||[]) svg+=`<path class="jSziget" d="${vilagUt(g,1)}"/>`;
   }
   /* 3. réteg: a közlekedés — vasúti fővonalak, főutak, autópályák (Natural
      Earth). A víz FÖLÉ kerül, hogy a hídnál az út fusson át a Dunán, ne a
@@ -4459,9 +5119,9 @@ function jelRajz(){
        390 képpont széles) a megyékkel, folyókkal, autópályákkal és a vasúttal
        együtt sűrű hálónak látszottak; asztalon (~500) az ország képén is ott vannak. */
     const foOp=orszOp*sima((lg(JEL_FOUT_MPP0)-lg(mpp))/(lg(JEL_FOUT_MPP0)-lg(JEL_FOUT_MPP1)));
-    svg+=retegUt(M.orszag.vasutak,0,"jVasut",op+`stroke-width:${(1.1*v).toFixed(2)}px`);
-    if(foOp>0.01) svg+=retegUt(M.orszag.foutak,0,"jFout",`opacity:${foOp.toFixed(2)};stroke-width:${(1*v).toFixed(2)}px`);
-    svg+=retegUt(M.orszag.autopalyak,0,"jAutop",op+`stroke-width:${(1.8*v).toFixed(2)}px`);
+    svg+=retegUt(M.orszag.vasutak,0,"jVasut",op+`stroke-width:${(1.1*v).toFixed(2)}px`,orszOp,1.1*v);
+    if(foOp>0.01) svg+=retegUt(M.orszag.foutak,0,"jFout",`opacity:${foOp.toFixed(2)};stroke-width:${(1*v).toFixed(2)}px`,foOp,v);
+    svg+=retegUt(M.orszag.autopalyak,0,"jAutop",op+`stroke-width:${(1.8*v).toFixed(2)}px`,orszOp,1.8*v);
   }
   /* A városoké az OSM-ből (Overpass): ugyanott úsznak be, ahol az országos
      vonalak kiúsznak, és a házak lépcsőjén is maradnak — ott az út a
@@ -4479,10 +5139,10 @@ function jelRajz(){
   if(varOp>0.01) for(const kulcs of ["bp","fehervar","nagymaros"]){
     const m=M[kulcs]; if(!m||!m.autopalyak) continue;
     const op=`opacity:${varOp.toFixed(2)};`, sz=(a,b,c)=>Math.max(a,Math.min(b,c/mpp)).toFixed(2);
-    if(melOp>0.01&&m.mellekutak) svg+=retegUt(m.mellekutak,0,"jVMellek",`opacity:${melOp.toFixed(2)};stroke-width:${sz(0.8,5,10)}px`);
-    svg+=retegUt(m.vasutak,0,"jVVasut",op+`stroke-width:${sz(1.1,3,5)}px`);
-    svg+=retegUt(m.foutak,0,"jVFout",op+`stroke-width:${sz(1.2,8,25)}px`);
-    svg+=retegUt(m.autopalyak,0,"jVAutop",op+`stroke-width:${sz(2,11,35)}px`);
+    if(melOp>0.01&&m.mellekutak) svg+=retegUt(m.mellekutak,0,"jVMellek",`opacity:${melOp.toFixed(2)};stroke-width:${sz(0.8,5,10)}px`,melOp,+sz(0.8,5,10));
+    svg+=retegUt(m.vasutak,0,"jVVasut",op+`stroke-width:${sz(1.1,3,5)}px`,varOp,+sz(1.1,3,5));
+    svg+=retegUt(m.foutak,0,"jVFout",op+`stroke-width:${sz(1.2,8,25)}px`,varOp,+sz(1.2,8,25));
+    svg+=retegUt(m.autopalyak,0,"jVAutop",op+`stroke-width:${sz(2,11,35)}px`,varOp,+sz(2,11,35));
   }
 
   /* Átmenetek. A lépcsők közt a kép nem cserélődik egy csapásra (élesben:
@@ -4494,30 +5154,21 @@ function jelRajz(){
      mozgásnak látták — a ház a térképen nem mozdul, csak a kamera. */
   const tTel=sima((lg(mpp)-lg(JEL_VT0))/(lg(JEL_MPP_VAROS)-lg(JEL_VT0)));      // 1: csak a települések
   const tHaz=sima((lg(JEL_MORPH0)-lg(mpp))/(lg(JEL_MORPH0)-lg(JEL_MORPH1)));   // 1: csak a házak
-  const halv=op=>op<0.5?` tabindex="-1" aria-hidden="true" data-halv="1"`:"";
   /* A rátétek (a modellek és a címkék): mindegyik a SAJÁT JELÉHEZ kötve áll,
      a helyét és a méretét a jelElhelyez() adja. A képen kívül messze állót
      nem rajzoljuk; ami a szélén áll, az a keretnél elhalványul, nem ugrik ki. */
   const kozel=(x,y)=>x>-240&&x<JEL.W+240&&y>-240&&y<JEL.H+240;
   const elemek=[];
-  const tl=new Map();
-  if(EPULETEK) for(const e of Object.values(EPULETEK.epuletek)){
-    const n=epvTel(e); if(!n||!epvHely(e)) continue;
-    if(!tl.has(n)) tl.set(n,[]); tl.get(n).push(e);
-  }
-  const nyit=l=>l.filter(e=>e.navigalhato).length;
+  const all=jelAllando();
 
   /* A települések jele (5. réteg). Közelebbről áttűnik a csoportokéba, mert
      ott már azok mondják meg, hol vagyunk. A modell csak országos léptéken:
      alatta már a valódi házak állnak a helyükön. */
-  if(mpp>JEL_VT0) for(const [n,l] of tl){
-    const hs=l.map(epvHely);
-    const w=hs.reduce((a,h)=>{ const q=JELVET.p(h.lon,h.lat); return [a[0]+q[0]/hs.length,a[1]+q[1]/hs.length]; },[0,0]);
+  if(mpp>JEL_VT0) for(const {n,l,w,adat,nyit} of all.telek){
     const [lx,ly]=kam.p(w[0],w[1],0); if(!kozel(lx,ly)) continue;
-    const adat=jelVarosAdat(l);
     elemek.push({ reteg:"tel", kulcs:"tel:"+n, x:lx, y:ly, wy:w[1], op:tTel, adat,
-      nom:adat?jelModellSzel(adat.length):0, cls:"jTel", txt:n, rang:[nyit(l),l.length],
-      aria:t.epvPin.replace("%s",n).replace("%s",epvDb(l.length)).replace("%s",nyit(l)) });
+      nom:adat?jelModellSzel(adat.length):0, cls:"jTel", txt:n, rang:[nyit,l.length],
+      aria:t.epvPin.replace("%s",n).replace("%s",epvDb(l.length)).replace("%s",nyit) });
   }
   /* A CSOPORTOK (kerület, telephely) kis mása (4. réteg). Ez a „telephely”
      szint: a város egészén egy ház pöttynyi, a település jele viszont már
@@ -4526,21 +5177,19 @@ function jelRajz(){
      városoké, egy lépcsőfokkal lejjebb. Élesben a 23 szétszórt budapesti
      házat jelentették „használhatatlan”-ként: 10 km-en szórnak szét, és
      bármekkorára nagyítva is pöttyök maradtak egy üres lapon. */
-  if(mpp<=JEL_MPP_VAROS && tHaz<1) for(const [,l] of tl) for(const c of epvCsoportok(l,JELVET,CSOP_M)){
+  if(mpp<=JEL_MPP_VAROS && tHaz<1) for(const {c,adat,nyit} of all.csop){
     const [lx,ly]=kam.p(c.x,c.y,0); if(!kozel(lx,ly)) continue;
-    const adat=jelVarosAdat(c.tag);
     elemek.push({ reteg:"csop", kulcs:"csop:"+c.kulcs, x:lx, y:ly, wy:c.y, op:(1-tTel)*(1-tHaz), adat,
       nom:adat?jelModellSzel(adat.length):0, cls:"jTel csop", txt:c.nev,
-      rang:[c.tag.some(e=>e.kod===epItt())?1:0, nyit(c.tag), c.tag.length],
-      aria:t.epvPin.replace("%s",c.nev).replace("%s",epvDb(c.tag.length)).replace("%s",nyit(c.tag)) });
+      rang:[c.tag.some(e=>e.kod===all.itt)?1:0, nyit, c.tag.length],
+      aria:t.epvPin.replace("%s",c.nev).replace("%s",epvDb(c.tag.length)).replace("%s",nyit) });
   }
 
   /* 3. réteg: a VALÓDI házak, a valódi helyükön — csak campus-közelben.
      Följebb a campusok kis mása áll helyettük (a 4. réteg). */
   let svgHaz="";
   if(tHaz>0 && EPULETEK){
-    const hazak=Object.values(EPULETEK.epuletek).map(e=>jelHaz(e)||jelPont(e))
-      .filter(Boolean);
+    const hazak=all.hazak; G.hazOp=tHaz;
     /* A nagyítás a SAJÁT KÖZÉP körül: a ház helye igaz marad, a mérete nem.
        Campus-közelben 1, tehát ott méretarányos; messzebbről annyi, hogy a
        ház látható és megkoppintható maradjon (mérve: nélküle a település
@@ -4563,7 +5212,7 @@ function jelRajz(){
       const o="jHaz"+(h.van?" van":"")+(h.most?" most":"");
       const g=nagy(h), px=(h.sz||25)*g*kam.k;
       // a nagyított gyűrű és magasság: az arányok így is igazak maradnak
-      const G=h.gyuru&&h.gyuru.map(([x,y])=>[h.kp[0]+(x-h.kp[0])*g, h.kp[1]+(y-h.kp[1])*g]);
+      const Gy=h.gyuru&&h.gyuru.map(([x,y])=>[h.kp[0]+(x-h.kp[0])*g, h.kp[1]+(y-h.kp[1])*g]);
       const Mg=h.magas*gEgy;   // a magasság mindig az egységes szorzóval: az emeletek aránya igaz marad
       let felso=null;         // a név helye (a tető közepe)
       if(h.pont){
@@ -4571,17 +5220,20 @@ function jelRajz(){
         svgHaz+=`<circle class="${o} pont" data-epv="ep:${esc(h.kod)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${Math.max(6.5,Math.min(10,px*0.4)).toFixed(1)}"${opA}/>`;
         felso=[cx,cy];
       } else if(px<8){
-        svgHaz+=`<path class="${o} folt" data-epv="ep:${esc(h.kod)}" d="${ut(G.map(([x,y])=>P(x,y,0)),1)}"${opA}/>`;
+        svgHaz+=`<path class="${o} folt" data-epv="ep:${esc(h.kod)}" d="${ut(Gy.map(([x,y])=>P(x,y,0)),1)}"${opA}/>`;
       } else {
-        const A=G.map(([x,y])=>kam.p(x,y,0)), B=G.map(([x,y])=>kam.p(x,y,Mg));
+        G.hazak.push({kod:h.kod,gyuru:h.gyuru,kp:h.kp,magas:h.magas,g,gm:gEgy,van:h.van,most:h.most});
+        const A=Gy.map(([x,y])=>kam.p(x,y,0)), B=Gy.map(([x,y])=>kam.p(x,y,Mg));
         felso=kam.p(h.kp[0],h.kp[1],Mg);
         let falak="";
-        for(let i=0;i<G.length;i++){
-          const j=(i+1)%G.length, p=G[i], q=G[j];
+        for(let i=0;i<Gy.length;i++){
+          const j=(i+1)%Gy.length, p=Gy[i], q=Gy[j];
           const dx=q[0]-p[0], dy=q[1]-p[1], L=Math.hypot(dx,dy); if(!L) continue;
           const nx=dy/L, ny=-dx/L; if(!kam.felenk(nx,ny)) continue;
-          falak+=`<path style="--f:${(kam.feny(nx,ny)*100).toFixed(0)}%" d="${ut2([A[i],A[j],B[j],B[i]],1)}"/>`;
+          falak+=vanGl?ut2([A[i],A[j],B[j],B[i]],1)
+            :`<path style="--f:${(kam.feny(nx,ny)*100).toFixed(0)}%" d="${ut2([A[i],A[j],B[j],B[i]],1)}"/>`;
         }
+        if(vanGl) falak=`<path d="${falak}"/>`;          // csak a koppintásé: egy elem elég
         svgHaz+=`<g class="${o}" data-epv="ep:${esc(h.kod)}"${opA}><g class="fal">${falak}</g>`
           +`<path class="tet" d="${ut2(B,1)}"/></g>`;
       }
@@ -4602,23 +5254,22 @@ function jelRajz(){
 
   /* A modellek és a jelek: északról dél felé, hogy a közelebbi takarja a
      távolabbit — ugyanaz a festőalgoritmus, mint a házaknál. */
-  let svgCsop="", svgTel="", cimke="";
+  let svgCsop="", svgTel="";
   for(const it of elemek.filter(e=>e.reteg!=="nev").sort((a,b)=>b.wy-a.wy)){
     const cs=it.reteg==="csop";
     let s=`<circle class="jPont${cs?" csop":""}" cx="${it.x.toFixed(1)}" cy="${it.y.toFixed(1)}" r="${it.adat?(cs?"3.5":"4"):(cs?"4.5":"5.5")}" opacity="${it.pontOp.toFixed(3)}"/>`;
+    if(it.adat&&it.a>0.01){ const ms=it.nom*it.s/it.geo.sz;
+      G.modellek.push({adat:it.adat,x:it.x,y:it.y-it.geo.talp*ms,s:ms,ct:it.geo.ct,st:it.geo.st,a:it.a}); }
     if(it.adat&&it.a>0.01)
       s+=`<g opacity="${it.a.toFixed(3)}"${it.a<0.5?` style="pointer-events:none"`:""}>${jelVarosSvg(it.adat,it.x,it.y,it.nom*it.s,it.kulcs,it.geo)}</g>`;
     if(cs) svgCsop+=s; else svgTel+=s;
   }
-  for(const it of elemek){
+  JEL.cimkek=elemek.map(it=>{
     // a modelles település (csoport) neve a házai ALATT áll, a többié a jele (a tető) fölött
     const top=it.adat?it.y+it.s*it.m.b:it.y;
-    cimke+=`<button class="${it.cls}${it.adat?" alatt":""}" data-epv="${esc(it.kulcs)}"${halv(it.a)}`
-      +` style="left:${it.x.toFixed(1)}px;top:${top.toFixed(1)}px${it.a<1?`;opacity:${it.a.toFixed(3)}`:""}"`
-      +` aria-label="${esc(it.aria)}">${esc(it.txt)}</button>`;
-  }
-  svg+=svgHaz+svgCsop+svgTel;
-  return `<svg viewBox="0 0 ${JEL.W} ${JEL.H}" aria-hidden="true" focusable="false">${svg}</svg>${cimke}`;
+    return { kulcs:it.kulcs, cls:it.cls+(it.adat?" alatt":""), x:it.x, y:top, a:it.a, aria:it.aria, txt:it.txt };
+  });
+  return svg+svgHaz+svgCsop+svgTel;
 }
 
 /* ------------------------------------- a település kis 3D-s mása (modell) */
@@ -4699,7 +5350,23 @@ function jelModellGeo(adat){
   for(const b of adat){ l=Math.min(l,b.kx-b.sz*.62); r=Math.max(r,b.kx+b.sz*.62); a=Math.max(a,-(b.ky*ct)+b.sz*.2); }
   return { ct, st, sz:Math.max(1,x1-x0), talp, l, r, t:y0, b:a };
 }
+/* GPU mellett a modell SVG-je csak a koppintásé: házanként a sziluettje
+   (a talp és a tető közös burka), egyszer kiszámolva, utána csak a
+   transzformja változik. */
+function jelBurok(p){
+  p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const f=q=>{ const h=[]; for(const c of q){
+    while(h.length>1&&(h[h.length-1][0]-h[h.length-2][0])*(c[1]-h[h.length-2][1])-(h[h.length-1][1]-h[h.length-2][1])*(c[0]-h[h.length-2][0])<=0) h.pop(); h.push(c); } h.pop(); return h; };
+  return [...f(p),...f(p.reverse())];
+}
+function jelVarosFogo(adat, lx, ly, szel, cel, g){
+  const s=szel/g.sz;
+  if(!adat.__fogo) adat.__fogo=adat.map(b=>"M"+jelBurok(b.gyuru.flatMap(([x,y])=>[0,b.magas].map(z=>[b.kx+x,-(b.ky+y)*g.ct-z*g.st])))
+    .map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L")+"Z").join("");
+  return `<g class="jVar" data-epv="${esc(cel)}" data-x="${lx.toFixed(1)}" data-y="${ly.toFixed(1)}"`
+    +` transform="translate(${lx.toFixed(1)},${(ly-g.talp*s).toFixed(1)}) scale(${s.toFixed(4)})"><path class="jFogo" d="${adat.__fogo}"/></g>`;
+}
 function jelVarosSvg(adat, lx, ly, szel, cel, geo){
+  if(JGL.gl) return jelVarosFogo(adat,lx,ly,szel,cel,geo||jelModellGeo(adat));
   const g=geo||jelModellGeo(adat), ct=g.ct, st=g.st, s=szel/g.sz;
   const P=(e,n,z)=>[(e*s).toFixed(1),((-(n*ct)-(z||0)*st)*s).toFixed(1)];
   const ut=p=>"M"+p.map(q=>q.join(" ")).join("L")+"Z";
@@ -4755,10 +5422,37 @@ function jelKer(){ jelIndit(); }
 function jelFrissit(){
   const h=jelHost(); if(!h||!jelMeret()) return;
   JEL.kepkocka++;
-  h.innerHTML=jelRajz();
+  let sv=h.firstElementChild;
+  if(!sv||sv.tagName!=="svg"){ h.innerHTML='<svg aria-hidden="true" focusable="false"></svg>'; sv=h.firstElementChild; }
+  const nez=`0 0 ${JEL.W} ${JEL.H}`; if(sv.getAttribute("viewBox")!==nez) sv.setAttribute("viewBox",nez);
+  sv.innerHTML=jelRajz();
+  jelCimkek(h,JEL.cimkek||[]);
+  jelGlRajz(JEL.gk);
   h.dataset.mpp=jelMpp().toFixed(2);
   if(JEL.siklik) jelIndit();          // a még áttűnő rátéteknek a kamera megállta után is jár képkocka
   if(epvNyitva()) epvKovetIdozit();   // a panel a megnyugodott képet követi
+}
+/* A címkék ÁLLANDÓ gombok: képkockánként csak a helyük és az átlátszóságuk
+   íródik. Korábban minden képkocka kicserélte őket, és egy még mozgó képen a
+   lenyomás és a felengedés két KÜLÖN gombra esett — a böngésző ilyenkor nem
+   ad kattintást a gombra, a koppintás elveszett. A fókusz sem élte túl a
+   következő képkockát. */
+function jelCimkek(h, lista){
+  const tar=h.__cimkek||(h.__cimkek=new Map()), van=new Set(); let elozo=h.firstElementChild;
+  for(const c of lista){
+    van.add(c.kulcs); let b=tar.get(c.kulcs);
+    if(!b||b.parentElement!==h){ b=document.createElement("button"); b.type="button"; b.dataset.epv=c.kulcs; tar.set(c.kulcs,b); }
+    if(b.className!==c.cls) b.className=c.cls;
+    if(b.textContent!==c.txt) b.textContent=c.txt;
+    if(b.getAttribute("aria-label")!==c.aria) b.setAttribute("aria-label",c.aria);
+    b.style.left=c.x.toFixed(1)+"px"; b.style.top=c.y.toFixed(1)+"px"; b.style.opacity=c.a<1?c.a.toFixed(3):"";
+    const hv=c.a<0.5;                      // a halvány címke nem célpont: se koppintás, se Tab, se felolvasó
+    if(hv!==!!b.dataset.halv){ if(hv){ b.dataset.halv="1"; b.tabIndex=-1; b.setAttribute("aria-hidden","true"); }
+      else { delete b.dataset.halv; b.removeAttribute("tabindex"); b.removeAttribute("aria-hidden"); } }
+    if(elozo.nextElementSibling!==b) elozo.after(b);
+    elozo=b;
+  }
+  for(const [k,b] of tar) if(!van.has(k)){ b.remove(); tar.delete(k); }
 }
 /* A rátétek (a települések és a csoportok modellje, minden címke) a SAJÁT
    JELÜKHÖZ kötve állnak, és onnan SOHA nem mozdulnak el: ha a kamera áll,
@@ -4838,7 +5532,7 @@ function jelElhelyez(elemek){
     [it.lw,it.lh]=jelCimkeMeret(it.cls+(it.adat?" alatt":""),it.txt);
     it.s=1; it.smin=0;
     if(it.adat){
-      const g=it.geo=jelModellGeo(it.adat), k=it.nom/g.sz;
+      const g=it.geo=it.adat.__geo||(it.adat.__geo=jelModellGeo(it.adat)), k=it.nom/g.sz;
       // a talp a jelen áll; az árnyék alul pár képpontot a címke alá bújik
       it.m={ l:g.l*k, r:g.r*k, t:(g.t-g.talp)*k, b:0 };
       it.smin=Math.min(1,JEL_MOD_MIN/Math.max(1,it.m.r-it.m.l));
@@ -4965,14 +5659,34 @@ function jelHazBB(kod){
    vissza. A kesz() a mozgás végén fut. A korlát (kMin–kMax) a hallgató
    nagyításáé; az épületbe lépés ennél közelebb is mehet (korlatlan). */
 const jelEase = u => u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+const jelLassu = matchMedia("(prefers-reduced-motion:reduce)");
+/* Két távoli hely közt a kamera ÍVEN repül (van Wijk–Nuij): fölemelkedik,
+   átsiklik, és leereszkedik. Egyenesen, városi nagyításon Budapest és
+   Székesfehérvár közt 60 km táj suhant el fél másodperc alatt egy üres
+   képen, és a hallgató nem látta, merre ment. Közeli célnál, forduláskor és
+   az épületbe lépéskor a régi, egyenes út marad. */
+function jelIv(k1, x1, y1){
+  const v=Math.min(jelSzel(),jelMag()), k0=JEL.k, dx=x1-JEL.cx, dy=y1-JEL.cy, u1=Math.hypot(dx,dy);
+  if(!k0||u1*Math.min(k0,k1)<v*1.1) return null;
+  const w0=v/k0, w1=v/k1, ro=1.25, r2=ro*ro, d2=w1*w1-w0*w0, r4=r2*r2*u1*u1;
+  const b=(w,j)=>(d2+j*r4)/(2*w*r2*u1), rr=x=>Math.log(Math.sqrt(x*x+1)-x);
+  const a0=rr(b(w0,1)), a1=rr(b(w1,-1)), S=(a1-a0)/ro;
+  if(!isFinite(S)||S<=0) return null;
+  const ch=Math.cosh(a0), sh=Math.sinh(a0);
+  return { S, x0:JEL.cx, y0:JEL.cy, ux:dx/u1, uy:dy/u1, at:e=>{ const q=ro*e*S+a0;
+    return [ v/(w0*ch/Math.cosh(q)), w0/r2*(ch*Math.tanh(q)-sh) ]; } };
+}
 function jelRepul(cel, ms){
   const k1=cel.korlatlan?cel.k:Math.max(JEL.kMin||0,Math.min(JEL.kMax||Infinity,cel.k));
   const r0=JEL.rot, r1=cel.rot==null?0:cel.rot;
-  JEL.lazit=null; JEL.gorgo=null;
+  JEL.lazit=null; JEL.gorgo=null; JEL.lendulet=null;
+  const iv=!cel.korlatlan&&cel.dol==null&&JEL.dolX==null&&Math.abs(r0-r1)<.5?jelIv(k1,cel.cx,cel.cy):null;
+  if(iv) ms=Math.max(ms||600,Math.min(1900,iv.S*430));
+  if(jelLassu.matches) ms=1;                       // aki kevesebb mozgást kér, annak a kép egyszerre áll át
   JEL.fly={ k0:JEL.k||k1, k1, x0:JEL.cx, y0:JEL.cy, x1:cel.cx, y1:cel.cy,
             r0, r1:r0+((((r1-r0)%360)+540)%360-180),          // a rövidebb úton fordul
             d0:JEL.dolX, d1:cel.dol==null?null:cel.dol,
-            t0:performance.now(), T:ms||600, kesz:cel.kesz||null };
+            iv, t0:performance.now(), T:ms||600, kesz:cel.kesz||null };
   jelIndit();
 }
 /* Egyetlen képkocka-hurok a repülésnek és a lazításnak: képkockánként egy rajz. */
@@ -4988,7 +5702,9 @@ function jelTick(){
        el. Világban egyenletesen a mértani nagyítás mellett a cél befelé
        sokáig a kép szélén maradt, és csak a végén rántódott be. */
     const be=f.k1>=f.k0, q=be?f.k0*(1-e)/JEL.k:f.k1*e/JEL.k;
-    if(be){ JEL.cx=f.x1-(f.x1-f.x0)*q; JEL.cy=f.y1-(f.y1-f.y0)*q; }
+    if(f.iv){ if(u<1){ const [k,d]=f.iv.at(.5-Math.cos(Math.PI*u)/2); JEL.k=Math.max(JEL.kMin||0,k); JEL.cx=f.iv.x0+f.iv.ux*d; JEL.cy=f.iv.y0+f.iv.uy*d; }
+      else { JEL.k=f.k1; JEL.cx=f.x1; JEL.cy=f.y1; } }
+    else if(be){ JEL.cx=f.x1-(f.x1-f.x0)*q; JEL.cy=f.y1-(f.y1-f.y0)*q; }
     else { JEL.cx=f.x0-(f.x0-f.x1)*q; JEL.cy=f.y0-(f.y0-f.y1)*q; }
     JEL.rot=f.r0+(f.r1-f.r0)*e;
     if(f.d0==null&&f.d1==null) JEL.dolX=null;
@@ -5006,6 +5722,14 @@ function jelTick(){
     jelHorgony(w,g.sx,g.sy);
     nott=JEL.k>k0;
   }
+  /* Lendület: az elengedett húzás még kicsit továbbsiklik, és lecseng. */
+  const n=JEL.lendulet;
+  if(n){
+    const dt=Math.min(40,Math.max(0,most-n.t)), X=JEL.W/2+JEL.ox, Y=JEL.H/2+JEL.oy, w=jelVilag(X,Y); n.t=most;
+    jelHorgony(w,X+n.vx*dt,Y+n.vy*dt); const fogott=jelBent();
+    const f=Math.exp(-dt/JEL_LENDULET_TAU); n.vx*=f; n.vy*=f;
+    if(fogott||Math.hypot(n.vx,n.vy)<.02) JEL.lendulet=null;
+  }
   const l=JEL.lazit;
   if(l){
     const u=Math.min(1,(most-l.t0)/l.T), e=jelEase(u);
@@ -5016,12 +5740,22 @@ function jelTick(){
   jelFrissit();
   if(nott&&g) jelBelepoFigyel(g.sx,g.sy);
   if(f&&!JEL.fly&&f.kesz) f.kesz();
-  if(JEL.fly||JEL.lazit||JEL.gorgo) jelIndit();
+  if(JEL.fly||JEL.lazit||JEL.gorgo||JEL.lendulet) jelIndit();
+}
+const JEL_LENDULET_TAU=240;     // ms: a húzás lendületének lecsengése
+/* A kép közepe az országon belül marad: korábban a térképet el lehetett húzni
+   úgy, hogy semmi nem maradt a képen, és onnan csak az ⤢ hozott vissza
+   (telefonon az sincs kint). Igazat ad, ha vissza kellett fogni. */
+function jelBent(){
+  if(!JEL.bb) JEL.bb=jelOrszagBB();
+  const [a,b,c,d]=JEL.bb, x=Math.max(a,Math.min(c,JEL.cx)), y=Math.max(b,Math.min(d,JEL.cy)), ki=x!==JEL.cx||y!==JEL.cy;
+  JEL.cx=x; JEL.cy=y; return ki;
 }
 /* A hallgató átvette a kamerát (húzás, csippentés, görgő, gomb): a repülés
    megáll, és ha a kép még az átmenet irányában vagy dőlésében áll, az
    magától visszalazul északra és a nagyításból jövő dőlésre. */
 function jelMegszakit(){
+  JEL.lendulet=null;
   if(JEL.fly){ JEL.fly=null; }
   if(!JEL.lazit&&(Math.abs(JEL.rot)>0.01||JEL.dolX!=null)){
     JEL.lazit={t0:performance.now(), T:420, r0:JEL.rot, d0:JEL.dolX}; jelIndit();
@@ -5055,7 +5789,7 @@ function jelSimaNagyit(tenyezo, sx, sy){
    a megfogott világpontot tartja az ujj alatt (forgatva és döntve is). */
 function jelKotes(host){
   const ujj=new Map();
-  let huz=null, moz=0;
+  let huz=null, moz=0, megallt=false; const nyom=[];
   const kozep=()=>{ const a=[...ujj.values()];
     return [a.reduce((s,p)=>s+p.x,0)/a.length, a.reduce((s,p)=>s+p.y,0)/a.length]; };
   const tav=()=>{ const a=[...ujj.values()]; return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y); };
@@ -5063,7 +5797,10 @@ function jelKotes(host){
 
   host.addEventListener("pointerdown",ev=>{
     if(ev.button) return;
-    ujj.set(ev.pointerId,hely(ev)); moz=0; JEL.gorgo=null;
+    /* A tovasikló képre tett ujj megállítja, és nem választ: az a koppintás
+       a mozgásnak szólt, nem annak, ami épp alá került. */
+    megallt=!!JEL.lendulet; JEL.lendulet=null; nyom.length=0;
+    ujj.set(ev.pointerId,hely(ev)); moz=megallt?99:0; JEL.gorgo=null;
     if(ujj.size===1) huz={...hely(ev), w:null};
     else if(ujj.size===2){ jelMegszakit(); huz={tav:tav(), k:JEL.k}; }
   });
@@ -5072,10 +5809,11 @@ function jelKotes(host){
     const h=hely(ev); ujj.set(ev.pointerId,h);
     if(ujj.size===1&&huz&&huz.tav==null){
       const dx=h.x-huz.x, dy=h.y-huz.y;
+      if(!huz.w&&Math.hypot(dx,dy)<4) return;  // a koppintás még a házé
       moz=Math.max(moz,Math.hypot(dx,dy));
-      if(moz<4) return;                       // a koppintás még a házé
+      nyom.push([ev.timeStamp,h.x,h.y]); if(nyom.length>12) nyom.shift();
       if(!huz.w){ jelMegszakit(); huz.w=jelVilag(huz.x,huz.y); try{ host.setPointerCapture(ev.pointerId); }catch(_){} }
-      jelHorgony(huz.w,h.x,h.y);
+      jelHorgony(huz.w,h.x,h.y); jelBent();
       jelKer();
     } else if(ujj.size===2&&huz&&huz.tav){
       const t=tav(); if(!t||!huz.tav) return;
@@ -5089,8 +5827,16 @@ function jelKotes(host){
     }
   });
   const fel=ev=>{
-    const volt=ujj.size;
+    const volt=ujj.size, huzott=huz&&huz.w&&volt===1;
     ujj.delete(ev.pointerId);
+    /* A sebesség az utolsó ~90 ms húzásából: ha az ujj a végén megállt, nincs lendület. */
+    if(huzott&&ev.type==="pointerup"&&!jelLassu.matches){
+      const most=ev.timeStamp, v=nyom[nyom.length-1], e=nyom.find(q=>most-q[0]<90);   // az esemény ideje, nem a (késő) feldolgozásé
+      if(v&&e&&v!==e&&most-v[0]<50&&v[0]-e[0]>12){
+        let vx=(v[1]-e[1])/(v[0]-e[0]), vy=(v[2]-e[2])/(v[0]-e[0]); const s=Math.hypot(vx,vy), m=Math.min(1,3.5/s);
+        if(s>.12){ JEL.lendulet={vx:vx*m,vy:vy*m,t:performance.now()}; jelIndit(); } }
+    }
+    nyom.length=0;
     if(ujj.size<2) huz=ujj.size?{...[...ujj.values()][0],w:null}:null;
   };
   host.addEventListener("pointerup",fel);
@@ -5098,7 +5844,8 @@ function jelKotes(host){
   host.addEventListener("wheel",ev=>{
     ev.preventDefault();
     const h=hely(ev);
-    jelSimaNagyit(Math.pow(1.0022,-ev.deltaY), h.x, h.y);
+    // a tapipad csippentése is görgő (ctrlKey), de tizedakkora lépésekkel
+    jelSimaNagyit(Math.pow(ev.ctrlKey?1.01:1.0022,-ev.deltaY), h.x, h.y);
   },{passive:false});
   host.__moz=()=>moz;
   host.__lent=()=>ujj.size;            // ujj a képen: a panel nem válthat a kéz alatt
@@ -5335,12 +6082,14 @@ function epvSor(e){
   /* A sor címe az utca: a kar neve egy telephelyen öt épületnél is ugyanaz
      volt („Bánki…” ötször egymás alatt), a hallgató a címről ismeri fel. */
   const utca=e.cim?e.cim.split(", ").pop():"";
-  const meta=[most?t.epvHere:"", utca?e.kar:"", nav?t.epvHasPlan:t.epvNoPlan,
-    e.szint?t.nLv.replace("%s",e.szint):"", e.helyiseg?e.helyiseg+" "+t.nRooms:""].filter(Boolean).join(" · ");
+  /* Külön sorban a kar és a méret: egy sorba fűzve három sorra tört, és a
+     lista olvashatatlan volt. A „van alaprajz” a teli kódjelből látszik. */
+  const meret=[nav?"":t.epvNoPlan, e.szint?t.nLv.replace("%s",e.szint):"", e.helyiseg?e.helyiseg+" "+t.nRooms:""].filter(Boolean).join(", ");
   const tolt=epvToltKi(e.kod);
   return `<div class="epvsorx"><button class="epvrow${nav?"":" off"}" data-ep="${esc(e.kod)}" aria-current="${most}"`
     +(tolt?` aria-busy="true"`:"")+`><span class="epvkod${most?" most":""}">${esc(e.kod)}</span>`
-    +`<span class="szov"><b>${esc(utca||e.kar||e.nev)}</b><i>${esc(tolt?t.epvLoading:meta)}</i></span>`
+    +`<span class="szov"><b>${esc(utca||e.kar||e.nev)}</b>`
+    +(tolt?`<i>${t.epvLoading}</i>`:(utca&&e.kar?`<i class="kar">${esc(e.kar)}</i>`:"")+`<i>${most?`<span class="most">${t.epvHere}</span>, `:""}${esc(meret)}</i>`)+`</span>`
     +`</button>`
     +(nav?`<button class="epvinfo" data-epv="kartya:${esc(e.kod)}" aria-label="${esc(t.epvDetails.replace("%s",e.nev))}">`
       +`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>`:"")
@@ -5350,7 +6099,7 @@ function epvKartya(e){
   const t=T(), loc=S.lang==="hu"?"hu-HU":"en-US", most=e.kod===epItt(), alap=alapEpulet()===e.kod, h=epvHely(e);
   const tolt=epvToltKi(e.kod);
   let ki=`<div class="epvkartya"><div class="fej"><span class="epvkod nagy${e.navigalhato?"":" off"}">${esc(e.kod)}</span>`
-    +`<div><h3>${esc(e.nev)}</h3><p>${esc(e.kar||"")}</p></div></div><dl>`
+    +`<p>${esc(e.kar||e.cim||"")}</p></div><dl>`
     +`<dt>${t.epvAddr}</dt><dd>${esc(e.cim||t.epvNoInfo)}</dd>`
     +`<dt>${t.epvLevels}</dt><dd>${e.szint||t.epvNoInfo}</dd>`
     +`<dt>${t.epvRoomsN}</dt><dd>${e.helyiseg||t.epvNoInfo}</dd>`
@@ -5477,6 +6226,8 @@ function epvRender(){
      nem fókuszálja, így a fókusz sem hozná vissza — a lista a tetejére
      ugrott, a „Betöltés…” sor a képen kívülre. */
   const nezet=[EPV.tel,EPV.csop,EPV.kod].join("|"), GORGO=".epvlista";
+  const mely=(EPV.tel!=null)+(EPV.csop?1:0)+(EPV.kod?1:0), uj=epvRender.nezet!=null&&nezet!==epvRender.nezet, ki=mely<(epvRender.mely||0);
+  epvRender.mely=mely;
   const gorg=nezet===epvRender.nezet?[...d.querySelectorAll(GORGO)].map(e=>e.scrollTop):null;
   epvRender.nezet=nezet;
   /* A bezárás felirata a cél: vissza az épületbe, nem „ablak bezárása” —
@@ -5486,7 +6237,7 @@ function epvRender(){
     +(vissza?`<button class="epvx" data-epv="vissza" aria-label="${esc(t.epvBack.replace("%s",vissza))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>`:"")
     +`<div class="cim${vissza?" vissza":""}"><h2 id="epvCim" tabindex="-1">${esc(cim)}</h2>${ut?`<div class="ut">${esc(ut)}</div>`:""}</div>`
     +`<button class="epvx" data-epv="zar" aria-label="${esc(t.epvClose.replace("%s",most?most.kod:epItt()))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
-    +`<div class="epvlista"><div class="epvfelso">${felso}</div>${lista}</div>`;
+    +`<div class="epvlista${uj?" uj":""}"${ki?` style="--epvir:-14px"`:""}><div class="epvfelso">${felso}</div>${lista}</div>`;
   $("terkepInfo").innerHTML=HELYEK?`<span><i class="van"></i>${t.epvHasPlan}</span><span><i></i>${t.epvNoPlan}</span>`
     +`<span class="epvforras">${t.epvSource.replace("%s",epvOsm())}</span>`:"";
   if(gorg) d.querySelectorAll(GORGO).forEach((e,i)=>{ if(gorg[i]) e.scrollTop=gorg[i]; });
@@ -5531,7 +6282,7 @@ function epvKepTelepules(){
 function epvKovet(){
   if(!epvNyitva()||!HELYEK||!JELVET||!EPULETEK||!JEL.k) return;
   const h=jelHost();
-  if(JEL.fly||JEL.gorgo||JEL.lazit||(h&&h.__lent&&h.__lent())){ epvKovetIdozit(); return; }
+  if(JEL.fly||JEL.gorgo||JEL.lazit||JEL.lendulet||(h&&h.__lent&&h.__lent())){ epvKovetIdozit(); return; }
   if(jelMpp()>JEL_MPP_VAROS) return;
   const hol=epvKepTelepules(); if(!hol) return;
   const k=EPV.kod&&EPULETEK.epuletek[EPV.kod];
@@ -5718,7 +6469,13 @@ function epvKattint(ev){
   if(row){ const e=EPULETEK.epuletek[row.dataset.ep]; if(!e) return;
     // amit meg lehet nyitni, abba belépünk; a többinek az adatlapja jön
     if(e.navigalhato) epuletbe(e.kod); else { epvLep({kod:e.kod}); epvOda("ep",e.kod); } return; }
-  const b=ev.target.closest("[data-epv]"); if(!b) return;
+  /* Mozgó képen a ház alakja (az SVG) a lenyomás és a felengedés közt
+     újraépül, és a kattintás a közös szülőre esik: ilyenkor az dönt, ami
+     most az ujj alatt van. */
+  const jhk=jelHost();
+  const b=ev.target.closest("[data-epv]")||(jhk&&jhk.contains(ev.target)&&ev.detail!==0
+    ?(document.elementFromPoint(ev.clientX,ev.clientY)||ev.target).closest("[data-epv]"):null);
+  if(!b) return;
   /* A jelenetben a koppintás a házé, a HÚZÁS a kameráé — ugyanaz a szabály,
      mint a térképen (lásd „A kattintás a teremé”): egy elhúzott ujj vége ne
      nyisson meg véletlenül egy épületet. */
@@ -6154,7 +6911,7 @@ function qrNyit(){
   const t=T(), url=qrLink(), m=qrMatrix(url), n=m.length+8;
   // modulonként egész pixel (~260 px-es kód): így a modulhatárok nem mosódnak el
   const px=Math.max(4,Math.round(260/n))*n;
-  const nev=c=>{ const r=ROOM[c]; return (neptunOf(c)||c)+" · "+(r.name||r.cat); };
+  const nev=c=>{ const r=ROOM[c]; return (neptunOf(c)||c)+" · "+nevOf(r); };
   const d=$("qrDlg");
   d.innerHTML=`<div class="in"><button class="x" id="qrX" aria-label="${esc(t.close)}">×</button>
     <h2 id="qrH">${t.qrTitle}</h2><p>${t.qrHint}</p>
@@ -6162,7 +6919,7 @@ function qrNyit(){
       role="img" aria-label="${esc(t.qrImg)}"><rect width="${n}" height="${n}" fill="#fff"/>
       <path fill="#000" d="${qrPath(m)}"/></svg></div>
     <p class="qrut">${esc(nev(S.from))} → ${esc(nev(S.to))}</p>
-    <p class="mono">${S.mm.dist} ${t.m} · ${S.mm.min} ${t.min}${S.via==="lift"?" · "+t.optLift:""}</p>
+    <p>${S.mm.dist} ${t.m} · ${S.mm.min} ${t.min}${S.via==="lift"?" · "+t.optLift:""}</p>
     <p class="qrurl mono">${esc(url.replace(/^https?:\/\//,""))}</p></div>`;
   $("qrX").onclick=qrBezar;
   qrVissza=document.activeElement;

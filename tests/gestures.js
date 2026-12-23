@@ -282,6 +282,10 @@ run("gesztusok (csippentés, forgatás, tolás)", async ({ t, ctx, base }) => {
       S.rot.z = 25; updateView(); await w(1300);
       s("pointerdown",195,300,1);
       for (let i = 1; i <= 10; i++) { s("pointermove",195,300+i*25,1); await f(); }
+      /* Az ujj megáll, mielőtt fölemelkedik: így nincs lendület, és a tervlap
+         pont ennyire tolódik el (tovasiklva az épület kicsúszna az ujjak alól,
+         és a forgáspontot a kód az épület szélére vágná). */
+      await w(150);
       s("pointerup",195,550,1); await w(300);
     }
     // két ujj párhuzamosan felfelé, 4 px-enként; a lezárásig (a döntés

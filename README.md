@@ -473,7 +473,7 @@ python3 -m http.server 8000
 
 ```
 npm install     # playwright
-npm test        # mind a 26 tesztfájl
+npm test        # mind a 29 tesztfájl
 ```
 
 A tesztek maguk indítanak szervert és böngészőt szabad porton, így nem kell

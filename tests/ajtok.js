@@ -46,7 +46,7 @@ run("ajtók és átjárók", async ({ t, ctx, base }) => {
     Object.values(at).every(Boolean), JSON.stringify(at));
   // a helyiségek az ajtajukon álló számmal: E01 = 2.32, E03 = 2.24, E04 = 2.21
   t.eq("a lépésekben a bejárat sorrendben: előbb az E01, aztán az E03",
-    at.OA20E04 && at.OA20E04.at, "2.32 · LABOR → 2.24 · LABOR");
+    at.OA20E04 && at.OA20E04.at, "2.32 · Labor → 2.24 · Labor");
   t("a cél utána is maga a terem", at.OA20E04 && /^2\.21 /.test(at.OA20E04.utolso), JSON.stringify(at.OA20E04));
 
   const ki = await p.evaluate(() => {

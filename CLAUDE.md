@@ -26,7 +26,7 @@ A projekt meetingjén ez a kettő lett kimondva, és minden vitás kérdést ez 
 
 ## Felépítés
 
-`index.html` (~490 KB, tömörítve ~140 KB) **maga a teljes alkalmazás** — HTML, CSS és JS egy
+`index.html` (~657 KB, tömörítve ~201 KB) **maga a teljes alkalmazás** — HTML, CSS és JS egy
 fájlban, build lépés és futásidejű függőség nélkül. Ez szándékos: a
 GitHub Pages statikusan szolgálja ki, és offline is működik. Az egyetlen külső
 fájl a `fonts/`, az `icons/`, a `data/` és a `sw.js`. A `meres.html` nem az app
@@ -562,6 +562,54 @@ eltolással, a határ, a Duna és a Margit-sziget egyszerűsítve. Amit tudni ke
     `aria-disabled`, nem `disabled`: a letiltott gombról a fókusz a
     `<body>`-ra esne.
 
+**A térképet a GPU festi** (`jelGl()`, `jelGlRajz()`; 2026-12, „csináld meg
+látványosra és smooth-ra”). Előtte a jelenet minden képkockán SVG-szövegként
+épült újra: Budapest fölött 70 KB, 428 elem, telefonprofilon (4× lassított
+CPU) 21–27 ms szkript és ~9 ms elrendezés képkockánként, a repülések ~30 fps-en
+mentek. A GPU-val ugyanott 5,8 + 3,1 ms, 21 elem, 4 KB. Amit tudni kell:
+- **Egy döntés, két rajzoló.** Hogy mi áll a képen (lépcső, réteg, modell,
+  áttűnés), azt továbbra is a `jelRajz()` dönti el, és a `JEL.gk`-ba teszi; a
+  GPU ezt festi. GPU nélkül ugyanabból a régi SVG készül. A tesztek alapból az
+  SVG-úton futnak (a szoftveres megjelenítőt név szerint kizárjuk: ott az SVG a
+  gyorsabb), a GPU-sat a `tests/gl.js` a `__GL_SZOFTVER` kapcsolóval méri.
+- **A koppintás az SVG-é.** GPU mellett a házak és a modellek láthatatlan
+  alakként (`.jFogo`) vannak a jelenetben, így a `data-epv` útja, a tesztek és a
+  felolvasó ugyanaz marad. A kettőnek egymáson kell állnia — a teszt a
+  képernyőképből méri.
+- **A geometria egyszer megy fel** (rétegenként, háztömbönként), képkockánként
+  csak a kamera változik. A látvány ebből jön: lebegő országlap, puha árnyék
+  (stencillel, hogy két árnyék ne sötétítse egymást), ablaksorok a VALÓDI
+  szintszámmal, sötét témában égő ablakok a megnyitható házakon.
+- **A címkék megmaradó gombok** (`jelCimkek()`, kulccsal): korábban
+  képkockánként kicserélődtek, a mozgás közbeni koppintás ezért elveszett, és a
+  fókusz is.
+- **Elvett környezet** (`webglcontextlost`, telefonon háttérből visszatérve): az
+  SVG rajzol tovább, amíg vissza nem jön.
+**Mozgás**: az elengedett húzás továbbsiklik (`JEL.lendulet`, az alaprajzon
+`lendulet()`), a rátett ujj megállítja, és az a koppintás nem választ. A
+sebesség az esemény saját idejéből jön (`timeStamp`), mert akadó képnél a
+feldolgozás késik. A térkép közepe az országon belül marad (`jelBent()`). Két
+város közt a kamera ívben repül (`jelIv()`, van Wijk–Nuij): egyenesen,
+utcanagyításon 60 km suhant volna el. Az alaprajz görgője arányos a
+`deltaY`-nal: korábban minden esemény 12% volt, ami tapipadon ugrált.
+`prefers-reduced-motion` mellett nincs siklás és nincs repülés.
+
+**A panel: ajtótábla és egy adat egyszer** (a fő stíluslap végén, a „FELÜLET”
+blokk; élesben: „csúcs profinak kell lennie”). Amit ne bonts meg:
+- A terem kártyája **ajtótábla**: nagy szám a falitábla színén
+  (`tablaStil()`, a betű színe kontraszt szerint), a listákban ugyanennek a kis
+  mása (`tablacska()`). Ez az egyetlen hangsúlyos elem, a többi csendes.
+- **Kész útvonalnál az útvonal áll elöl**, a cél adatlapja alatta; a művelet
+  („Ide megyek”) a tábla alatt, a félig nyitott lapon görgetés nélkül.
+- **Telefonon a gyorsgombok a kereső alatt, egy sorban** állnak, behúzott
+  lapnál is; ezért magasabb a behúzott lap (`PEEK`).
+- **Nincs csupa nagybetűs címke, és a tervlap nevei emberi alakban** állnak
+  (`szepNev()`: „AK. MENT. WC” → „Akadálymentes WC”). Csak a panelen: a keresés,
+  a mosdó-felismerés és a térkép felirata az eredeti nevet használja.
+- A monospace csak a tervlapi kódé, ahol a 0 és az O különbsége számít.
+- A lépések `ico` mezője a jel (a `tests/lepesek.js` azt olvassa), a rajz a
+  `LEPES_IKON` SVG-je.
+
 **Az épület és a térkép egy kép** (`terkepBe()`, `terkepKi()`,
 `epuletbe()`): a térkép és az alaprajz ugyanannak a helynek két
 felbontása, és a kettő egymásba úszik.
@@ -905,7 +953,7 @@ vitte rossz helyre a hallgatót vagy hagyta segítség nélkül, mind javítva, 
 
 ```
 npm install          # playwright (a böngésző a képen már megvan)
-npm test             # mind a 27 tesztfájl (fájlonként legfeljebb 15 perc)
+npm test             # mind a 29 tesztfájl (fájlonként legfeljebb 15 perc)
 node tools/ellenor.js  # böngésző nélkül, másodpercek alatt: a szkriptek fordulnak, az adat ép (a CI is ezt futtatja)
 pip install -r tools/requirements.txt   # csak a tools/ szkriptjeihez
 node tests/run.js url share     # csak egy-kettő
@@ -939,6 +987,8 @@ hagytak egy hibás kódot.
 | `tests/sharp.js` | Épület nézet asztalon, nagyítva: éles-e a kép, nem mozdul-e a sűrűségtől, nem vált-e mozgás közben, csak az aktív szintnél, telefonon és más motorban nem, Firefoxban a saját kódútján (3D-ben minden szint saját transzformmal, a lapos alaprajzon egyik sem) — **élesben bejelentett „irgalmatlan életlen" asztali 3D, Chrome-ban és Firefoxban, és a Firefoxos „éles, homályos, megint éles" váltás** |
 | `tests/totem.js` | totem mód: egy perc tétlenség után alaphelyzet, húsz másodperccel előtte szól, gesztus közben soha, naponta újratölt — a Playwright órájával, percekig várás nélkül; a nyitott épületválasztó térképét is bezárja (áttűnés nélkül: az alaprajz rögtön látszik), a figyelmeztetés a térkép fölött is látszik, a totem választójában nincs alapértelmezett, csillag és GPS, és a forrás nem hivatkozás; egy alaprajz nélküli épület (BA) totemjén az alaphelyzet után a választó nyitva marad az üzenetével; a link végére, a # után írt `?totem` is bekapcsolja — **élesben bejelentett: „nem működik az alaphelyzet"** |
 | `tests/kuld.js` | telefonra küldés: a QR-kódot a képernyőképből olvassa vissza (jsQR), a csendzónát és a sérült kódot külön méri, sötét témában is; a beolvasott link telefonon ugyanazt az útvonalat nyitja meg, lifttel; a totemről `?totem` nélkül |
+| `tests/gl.js` | a térkép GPU-s rajza (WebGL2, szoftveres Vulkánon): a rétegek lépcsőnként, a festett ház ott áll, ahol koppintani lehet, éjjel égnek az ablakok, a DOM kicsi marad; elvett GPU-nál SVG-re vált és vissza; a mozgás: a húzás lendülete, a megállító koppintás, a határ, az ív két város közt, koppintás mozgó képen, `prefers-reduced-motion`; az alaprajz görgője tapipaddal és egérrel |
+| `tests/panel.js` | a panel felépítése: a gyorsgombok behúzott lapnál is a képernyőn, az ajtótábla-kártya (a szám egyszer, a művelet görgetés nélkül), kész útvonalnál az útvonal elöl, a „nincs adat” egyszer, az emberi alakú nevek, a tábla betűinek kontrasztja, a gombok válasza a lenyomásra, a menü címkéi |
 | `tests/meres.js` | a telefonos mérőlap (`meres.html`) végigfut a valódi appon, az OA-n akkor is, ha a készüléken más az alapértelmezett épület |
 | `tests/epuletek.js` | épületválasztó és **épületváltás**: mind a 39 épület bent van (településenként végigjárva, mindegyik pontosan egyszer), de csak az nyitható meg, aminek kész az adata; a Tervtár adatai a soron, az adatlapon a nem megnyithatónál nincs megnyitó és alapértelmezett gomb; az Esc csak a választót zárja, a kijelölés marad; más épület kódjára mutató link megnevezi az épületet, nem tűnik el csendben; a váltás mércéje **valódi épületeken mért aranyérték** (épületenként az elérhetetlen helyiségek, az útvonalak összhossza és a gráf élszáma a portától), a váltás utáni **tisztaság** (egyetlen tárolóban, a szintdobozokban sem marad régi bejegyzés), OD → KT → OD (a KT betöltésével); az OD IFC-ajtókkal: a két terem ajtaja a hálózatra nyílik, az OD00F03 az OD00F02-n át érhető el; ajtók nélkül (a teszt leveszi őket) a fő folyosó mellé, de leszakadt szilánkhoz kötött OD-helyiségek (OD00F02, OD35E04) elérhetők, a csak sarkával érintkező OD00F03 nem; minden többcellás kötés egy falnyira van, harmadik helyiség nélkül, és odáig a célszinten az épületen belül vezet az út (pontos geometriával mérve); a homlokzat előtti gyűrűn és ablakrésen át nincs útvonal (KH00F36, KH00F37, KH00F42); a bekötések száma mind a tíz épületben rögzített; a portáról egyik épületben sem mosdón át indul az út (TB), és a saját foltján belüli út (KHX1PK2 → KHX1P03) megmarad; offline vissza az OA-ra; az `epuletKesz()` egyenként mind a hét kötelező elemre és a portára, és hibás szerkezetre (sokszög nélküli helyiség, maszk nélküli szint, hibás lépcsőpont…); ha az építés mégis elbukik, a régi épület épül vissza (nem félig vált); az ablakos cellakeresés véletlen pontokon és minden helyiségen ugyanazt adja, mint a teljes bejárás (OA, OD) — az aranyértékek egy szűkebb ablakot nem vennének észre; a nem elérhető adat üzenete angolul is a kóddal; **nyilvántartás nélkül** (első indulás, letiltott kérés) a gomb el sem jelenik meg, és az app elindul |
 | `tests/valaszto.js` | a választó: **egy ablak** — a térkép az alaprajz helyén áll, ugyanakkorán, nyitott `<dialog>` nélkül (hat képernyőméreten); kifelé görgetve az alaprajz az illesztett méret 0,6-áig megy, ott a térkép veszi át, az átadás pillanatában a ház az alaprajz helyén (a közép az átló 4%-án, a méret ±10%-on belül), ugyanúgy elfordulva, felülnézetben; utána északra fordul, a lista a telephely házait mutatja, az alaprajz és a szintsín rejtve; egy megnyitható házra görgetve belép, a sorára kattintva a ház fölé repülve (az alaprajz állására fordulva) tűnik át; az Esc visszavisz (a panel azonnal, a kép áttűnve); minden címmel bíró épület helye a saját települése és az ország határán belül; Budapesten a csoportok jele a Duna jó oldalán (a III. kerületé Budán), a Duna a képen fut a nagyításhoz mért szélességgel, a III. kerület csoportja a hét óbudai épület; a vaktérkép rétegei megvannak (megyehatár, folyó, tó a Velencei-tóval, autópálya, főút, vasút, kerülethatár) és a helyükön (a folyók, a megyék, az utak és a vasút az országban, a kerülethatárok Budapesten belül), a Natural Earth a forrásban; Budapest és Székesfehérvár saját úthálózata (mellékutakkal) és vasútja (OSM) megvan, egyik város úthálózata sem lóg ki a város határából, minden ház 250 m-en belül áll egy kirajzolt úttól (az OA mellett a Bécsi út: a főhálózat 917 m-re van), az Overpass a forrásban; **Székesfehérvár városnézete** telefonon és a bejelentő képernyőjén (1915×945) is a campusok modelljével nyílik, nem a valódi házak lépcsőjén; **a panel követi a térképet**: a KP adatlapja Budapesten belüli húzásra és az ország képén marad, Székesfehérvár fölé víve (görgővel, és a városnézet léptékén repülve is: a KÉP KÖZEPE dönt) a város listájára vált, a „Hely nélkül” lista nem vált; a címkék hat képernyőméreten (telefon, keskeny, fekvő, asztal, alacsony és kis asztali ablak), négy nézetben nem fedik egymást és más jelét, és a térkép szabad részén (a panel és az alsó lap nélkül) maradnak, átméretezés után sem; a biztonsági sávokkal (CDP-vel emulálva) a forrás a képen, a fejléc alatt, a lap és a kezdősáv fölött; a házikó felirata telefonon is látszik; az OSM-forrás (ODbL, hivatkozással) a felületen; **alapértelmezett épület**: beállítás, a házikó, induláskor megnyílik, a link, a totem (cím nélkül is) és a párosító mód elsőbbsége, kikapcsolás, hálózat nélkül az OA marad, letiltott tárolóval is fut; **a csendes betöltés közben** választott terem marad, az ugyanarra az épületre mutató link érvényesül, a választott másik épület nyílik meg, a nyitott választó nem csukódik be (és nem mutat „Betöltés…”-t), egy görgetés megállítja, a házikó nem tölt újra; **GPS**: az OD körvonalán belül, a faltól 9 m-re „itt vagy”, előtte a körvonaltól mért távolság, a már nyitott épületnél nincs megnyitás, az YA-nál az YB is, messziről km, letiltott engedélynél üzenet, a bezárt választónál késve jött hely eldobódik; `helyek.json` nélkül csak a lista; a fókusz (zárt választóban nincs tab-állomás, nyitva a Tab nem jut a rejtett alaprajzra, a szintsínre és a kereső panelére, zárva visszatér, a sorról nem ugrik a jelenet címkéjére, a GPS-eredményre megy, a házikó, a töltés és egy azóta rejtetté vált nyitógomb után sem esik a `<body>`-ra); angolul „1 building”; a felirat a térkép és az alsó lap fölött látszik, és újrarajzolás után is megvan; a térkép üres részére kattintva és rajta húzva nyitva marad, a fejléc gombja zárja; fekvő telefonon (844×340 és a 900 px-nél szélesebb 932×380) a GPS-eredmény után is elérhető a lista; ugyanazon a nézeten újrarajzolva a görgetés marad; az alapértelmezett doboz gombja „Betöltés…”-t mutat; a linkről indult betöltés alatt választott terem marad; egy soha be nem fejeződő letöltés 20 s után üzenetet ad; az elakadt linkes váltás újrapróbálva a link termét nyitja, a hibalap bezárása után már nem; a két épületet vegyítő link egyszer vált, a history-ba nem tesz közbülső bejegyzést, és a címben sem marad a másik épület kódja |
@@ -2010,8 +2060,9 @@ várakozó futás lehet, az újabb várakozó a régit törli). Az ellenőrző u
 a szerkezetet kéri az épületadattól, mint az app `epuletEp()`-je: ami a
 CI-n átmegy, az élesben is megnyílik.
 
-**A repó privát, a Pages site NEM az.** Ez a kettő független, és könnyű
-összekeverni: ami bekerül a Pages artifactba, azt bárki letöltheti az oldal
+**A repó 2026-12-ben PUBLIKUS (`private: false`), miközben a `forras/` benne
+van** — lásd lejjebb, ez a felhasználóra váró döntés. Ha újra privát lesz, a
+Pages site akkor sem az: a kettő független, és könnyű összekeverni: ami bekerül a Pages artifactba, azt bárki letöltheti az oldal
 URL-jéről, akkor is, ha a repóhoz nincs hozzáférése. **Ezért csak egy
 engedélylista kerül ki** (`tools/pages-csomag.js`, a workflow ezzel állítja
 össze a `_site`-ot): az app, a service worker, a manifest, a mérőlap, a betűk,
@@ -2045,9 +2096,10 @@ csak helyben fut, a workflow nem. **Új futásidejű fájlt fel kell venni a
 listára**, különben élesben 404-et kap.
 
 **A `forras/` benne van a git-történetben** (a 101 tervlap és tábla, 95 MB,
-és a belőlük készült leltár). Ezt a repót ezért **nem szabad nyilvánossá
-tenni, forkolni vagy a történetével együtt nyilvános repóba tolni**: az
-azonnal kiadná a teljes belső anyagot. Ha a nyilvános oldalhoz külön
+és a belőlük készült leltár). Ezt a repót ezért **nem szabadna nyilvánosan
+tartani, forkolni vagy a történetével együtt nyilvános repóba tolni**: az
+kiadja a teljes belső anyagot. A 2026-12-23-i auditkor a repó publikus volt,
+tehát ez az anyag most bárkinek letölthető. Ha a nyilvános oldalhoz külön
 nyilvános repó kell, az csak a `tools/pages-csomag.js` csomagjából épülhet,
 friss történettel. Hogy a `forras/` maradjon-e ebben a repóban, vagy
 kiköltözzön (és a történetből is kitisztuljon), azt a felhasználó dönti el.
