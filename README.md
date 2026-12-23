@@ -427,13 +427,42 @@ A `deploy-pages.yml` workflow minden `main`-re pusholásnál lefut, a
 GitHub Pages-re. **A csomag engedélylista**: csak az app futásidejű fájljai
 kerülnek bele (az `index.html`, a service worker, a manifest, a mérőlap, a
 betűk, az ikonok és a `data/`), a CLAUDE.md, a `docs/`, a `tools/`, a `tests/`
-és a `forras/` nem — a repó privát, a Pages oldal viszont nem az. Új
+és a `forras/` nem: a Pages oldal akkor is nyilvános, ha a repó privát. Új
 futásidejű fájlt a listára fel kell venni, különben élesben 404-et kap. Kézzel
 is indítható: **Actions → Deploy to GitHub Pages → Run workflow**.
 
-**Most nem él:** a repó privátra állításával a Pages kikapcsolt (lásd a
-CLAUDE.md „Deploy” részét). Amíg vissza nem kapcsolják, minden deploy a
-*Setup Pages* lépésnél bukik.
+Privát repóból az ingyenes csomag nem publikál Pages-t. Ha ez a repó újra
+privát lesz, a *deploy* job kimarad, és az oldalt a külön publikus repó viszi
+tovább (lásd lent).
+
+### Külön publikus repó
+
+Ez a repó a történetével együtt belső anyagot tartalmaz (`forras/`), ezért nem
+maradhat nyilvános. Az oldalt ezért egy külön repó szolgálja ki, amiben csak a
+publikált csomag áll, a saját történetével. A sorrend számít: előbb az új oldal
+éljen, és csak utána legyen ez a repó privát, különben az oldal közben leáll.
+
+1. GitHubon hozz létre egy üres, **publikus** repót: `mos-eisley/oemap-web`.
+2. Töltsd fel a csomagot: `node tools/publikus-repo.js
+   https://github.com/mos-eisley/oemap-web.git --push` (`--push` nélkül csak
+   megmutatja, mi változna; idegen repót nem fogad el célnak).
+3. Az új repóban: **Settings → Pages → Source: Deploy from a branch**, ág:
+   `main`, mappa: `/ (root)`.
+4. Ugyanott a **Custom domain** mezőbe: `oemap.maydayprod.app`, és ha a
+   tanúsítvány elkészült, **Enforce HTTPS**. Ezt a címet kódolják a
+   kiragasztott QR-kódok.
+5. Nyisd meg az új címet, és olvass be egy QR-kódot. Ha jó, jöhet a régi repó:
+   **Settings → General → Danger Zone → Change visibility → Private**.
+
+Hogy ezután is minden `main`-push magától élesedjen, két beállítás kell ebben a
+repóban (**Settings → Secrets and variables → Actions**):
+
+- *Variables* → `PUBLIKUS_REPO`: `mos-eisley/oemap-web`
+- *Secrets* → `PUBLIKUS_TOKEN`: egy fine-grained token, ami csak az
+  `oemap-web` repóra szól, **Contents: Read and write** joggal. Lejár, ezért
+  érdemes a lejáratát felírni.
+
+Nélkülük a *publikus* job nem fut, és a 2. lépést kell kézzel ismételni.
 
 ### Egyszeri beállítás — ezt kézzel kell megtenni
 
