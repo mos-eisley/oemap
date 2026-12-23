@@ -109,50 +109,6 @@ const { osszeallit, celRendben, hivatkozasok, hianyzoEpuletek } = require("../to
   t("a CLI-n át az őr minden elrontott esetet hibával utasít el, az épet és az érvényes linket átengedi",
     Object.values(eredm).every(v => v === "ok"), JSON.stringify(eredm));
 
-  /* A külön publikus repó (tools/publikus-repo.js): helyi, csupasz repókon,
-     hálózat nélkül. Ami számít: a célba csak a csomag kerül, a saját
-     történetével; a saját domain (CNAME) megmarad; és egy elírt cél — például
-     egy repó, amiben a forras/ is benne van — érintetlen marad. */
-  {
-    const { publikal } = require("../tools/publikus-repo");
-    const hely = fs.mkdtempSync(path.join(os.tmpdir(), "oemap-pub-"));
-    const g = (d, ...a) => { const r = spawnSync("git", ["-C", d, "-c", "user.name=t", "-c", "user.email=t@t", ...a], { encoding: "utf8" });
-      if (r.status) throw new Error(r.stderr); return r.stdout.trim(); };
-    const csupasz = nev => { const d = path.join(hely, nev); fs.mkdirSync(d); g(d, "init", "-q", "--bare", "-b", "main"); return d; };
-    const lista = d => g(d, "ls-tree", "-r", "--name-only", "main").split("\n");
-    const belerak = (d, fajlokBe, uzenet) => { const m = fs.mkdtempSync(path.join(hely, "m-"));
-      g(m, "clone", "-q", d, "k"); const k = path.join(m, "k"); g(k, "checkout", "-q", "-B", "main");
-      for (const [f, t2] of Object.entries(fajlokBe)) { fs.mkdirSync(path.dirname(path.join(k, f)), { recursive: true }); fs.writeFileSync(path.join(k, f), t2); }
-      g(k, "add", "-A"); g(k, "commit", "-q", "-m", uzenet); g(k, "push", "-q", "origin", "HEAD:main"); };
-    try {
-      const pub = csupasz("pub.git");
-      publikal(pub);
-      t("--push nélkül a publikus repóba semmi nem kerül", g(pub, "for-each-ref") === "");
-      publikal(pub, { push: true });
-      const vart = [".nojekyll", ".oemap-csomag", "README.md", ...fajlok].sort().join("\n");
-      t("a publikus repóba pontosan a csomag kerül, egyetlen, saját commitként",
-        lista(pub).sort().join("\n") === vart && g(pub, "rev-list", "--count", "main") === "1",
-        `${lista(pub).length} fájl, ${g(pub, "rev-list", "--count", "main")} commit`);
-      t("a commitban semleges a szerző", g(pub, "log", "-1", "--format=%an %ae %cn %ce", "main") === "oemap noreply@anthropic.com oemap noreply@anthropic.com",
-        g(pub, "log", "-1", "--format=%an %ae %cn %ce", "main"));
-      const ismet = publikal(pub, { push: true });
-      t("változás nélkül nem készül új commit", !ismet.kitolva && g(pub, "rev-list", "--count", "main") === "1");
-      belerak(pub, { CNAME: "pelda.hu\n", "data/regi.json": "{}", "index.html": "régi" }, "x");
-      publikal(pub, { push: true });
-      t("frissítéskor a saját domain (CNAME) marad, az elavult fájl eltűnik, a lap friss",
-        g(pub, "show", "main:CNAME") === "pelda.hu" && !lista(pub).includes("data/regi.json") &&
-        g(pub, "show", "main:index.html").length > 1e5, lista(pub).filter(f => /CNAME|regi/.test(f)).join(", "));
-      const kezdo = csupasz("kezdo.git"); belerak(kezdo, { "README.md": "# új" }, "init");
-      publikal(kezdo, { push: true });
-      t("a GitHubon README-vel létrehozott üres repó is jó cél", lista(kezdo).includes("index.html"));
-      const belso = csupasz("belso.git"); belerak(belso, { "README.md": "#", "index.html": "app", "forras/a.pdf": "x" }, "belső");
-      const elotte = g(belso, "rev-parse", "main"); let ok = "";
-      try { publikal(belso, { push: true }); } catch (e) { ok = e.message; }
-      t("egy másik repót (forras/-sal) nem fogad el célnak, és nem nyúl hozzá",
-        /nem a publikus oldal repója/.test(ok) && g(belso, "rev-parse", "main") === elotte, ok || "elfogadta");
-    } finally { fs.rmSync(hely, { recursive: true, force: true }); }
-  }
-
   const srv = await serve(cel);
   const browser = await chromium.launch({ executablePath: chromePath() });
   const ctx = await browser.newContext(PHONE);

@@ -30,11 +30,9 @@ jobs:
       - name: The published bundle passes its guard
         run: node tools/pages-csomag.js "$RUNNER_TEMP/_site"
 
-  # Ha a repó újra privát, a Pages itt nem elérhető (ingyenes csomag), és ez a
-  # job minden pushnál elbukna: ilyenkor a „publikus” job viszi ki az oldalt.
   deploy:
     needs: check
-    if: github.event_name != 'pull_request' && !github.event.repository.private
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Egyszerre egy deploy fusson; a folyamatban lévőt nem szakítjuk meg. A
     # csoport a deploy jobé, nem a workflow-é: egy pull request ellenőrzése
@@ -89,28 +87,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-  # A külön, publikus repó frissítése (tools/publikus-repo.js). Addig nem fut,
-  # amíg a PUBLIKUS_REPO változó (tulajdonos/név) nincs beállítva; mellé a
-  # PUBLIKUS_TOKEN titok kell, ami CSAK arra az egy repóra kap írási jogot.
-  # A lépések a README „Külön publikus repó” szakaszában.
-  publikus:
-    needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PUBLIKUS_REPO != ''
-    runs-on: ubuntu-latest
-    concurrency:
-      group: publikus
-      cancel-in-progress: false
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - name: Push the published bundle to the public repository
-        env:
-          CEL: https://github.com/${{ vars.PUBLIKUS_REPO }}.git
-          # a token csak a git beállításában áll, a parancssorban és a cél címében nem
-          GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.PUBLIKUS_TOKEN }}@github.com/.insteadOf
-          GIT_CONFIG_VALUE_0: https://github.com/
-        run: node tools/publikus-repo.js "$CEL" --push
